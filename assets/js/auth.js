@@ -13,6 +13,7 @@
         phone: 'Use 11 digits starting with 09, like 09171234567.',
         password: 'Your password needs all three.',
         match: 'The passwords do not match.',
+        code: 'Enter the 6-digit code from the email.',
     };
 
     function passwordOk(value) {
@@ -56,6 +57,26 @@
         });
     });
 
+    // Verification code: digits only
+    document.querySelectorAll('[data-check="code"]').forEach(function (input) {
+        input.addEventListener('input', function () {
+            const digits = input.value.replace(/\D/g, '').slice(0, 6);
+
+            if (digits !== input.value) {
+                input.value = digits;
+            }
+        });
+    });
+
+    // Hidden fields that send the value typed in another field (e.g. "Send a new code" uses the typed email)
+    document.querySelectorAll('[data-copy-from]').forEach(function (hidden) {
+        const source = document.getElementById(hidden.dataset.copyFrom);
+
+        hidden.form.addEventListener('submit', function () {
+            hidden.value = source.value.trim();
+        });
+    });
+
     function problemFor(input) {
         const value = input.value.trim();
 
@@ -70,6 +91,8 @@
                 return /^09\d{9}$/.test(value) ? '' : messages.phone;
             case 'password':
                 return passwordOk(input.value) ? '' : messages.password;
+            case 'code':
+                return /^\d{6}$/.test(value) ? '' : messages.code;
             case 'match':
                 return input.value === document.getElementById(input.dataset.match).value ? '' : messages.match;
             default:

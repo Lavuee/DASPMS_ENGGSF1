@@ -74,7 +74,7 @@ function authMessages() {
         <div class="auth-alert auth-alert-error" role="alert">
             <?= authEscape($_SESSION['error_message']) ?>
             <?php if (!empty($_SESSION['show_resend_verification'])): ?>
-                <a href="resend_verification.php" class="auth-alert-link">Resend verification email</a>
+                <a href="verify_code.php" class="auth-alert-link">Enter code or get a new one</a>
             <?php endif; ?>
         </div>
         <?php

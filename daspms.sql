@@ -888,6 +888,7 @@ CREATE TABLE `user` (
   `archived_by` int(11) DEFAULT NULL,
   `is_verified` tinyint(1) NOT NULL DEFAULT 0,
   `verification_token` varchar(255) DEFAULT NULL,
+  `verification_code` varchar(64) DEFAULT NULL,
   `verification_expires_at` datetime DEFAULT NULL,
   `email_verified_at` datetime DEFAULT NULL,
   `created_at` datetime NOT NULL DEFAULT current_timestamp(),
@@ -905,7 +906,7 @@ CREATE TABLE `user` (
 
 LOCK TABLES `user` WRITE;
 /*!40000 ALTER TABLE `user` DISABLE KEYS */;
-INSERT INTO `user` VALUES (1,'Admin',NULL,'Owner','owner','$2y$10$t60Q5eTSQrJh0468lRZWXup38MgYxRQSILv5K27ZOk3BH/jN5oDw2','2026-10-03 00:11:56','Owner',1,NULL,NULL,1,NULL,NULL,'2026-04-25 12:45:00','2026-04-25 12:45:00','leelav.viin@gmail.com','2026-10-03 00:12:56');
+INSERT INTO `user` VALUES (1,'Admin',NULL,'Owner','owner','$2y$10$t60Q5eTSQrJh0468lRZWXup38MgYxRQSILv5K27ZOk3BH/jN5oDw2','2026-10-03 00:11:56','Owner',1,NULL,NULL,1,NULL,NULL,NULL,'2026-04-25 12:45:00','2026-04-25 12:45:00','leelav.viin@gmail.com','2026-10-03 00:12:56');
 /*!40000 ALTER TABLE `user` ENABLE KEYS */;
 UNLOCK TABLES;
 

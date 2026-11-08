@@ -390,6 +390,15 @@
     color: var(--ink);
 }
 
+/* A form button that looks like .auth-text-link (e.g. "Send a new code") */
+.auth-link-button {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    cursor: pointer;
+}
+
 .auth-strong-link {
     font-weight: 700;
 }

@@ -167,8 +167,9 @@ function emailDetails(array $rows) {
 /*
     Greeting, message paragraphs, one action link and a closing note.
     Used by the account emails (verify email, reset password).
+    $afterLinkHtml (optional, already escaped) goes right under the link, e.g. a verification code.
 */
-function renderActionEmail($name, array $paragraphs, $linkLabel, $url, $footnote) {
+function renderActionEmail($name, array $paragraphs, $linkLabel, $url, $footnote, $afterLinkHtml = '') {
     $safeUrl = mailEscape($url);
     $body = emailParagraph('Hi ' . mailEscape($name) . ',');
 
@@ -177,6 +178,7 @@ function renderActionEmail($name, array $paragraphs, $linkLabel, $url, $footnote
     }
 
     $body .= emailParagraph(renderEmailLink($linkLabel, $url))
+        . $afterLinkHtml
         . emailParagraph('<span style="color:#5f6368; font-size:13px;">If the link does not open, copy this address into your web browser:<br>'
             . '<a href="' . $safeUrl . '" style="color:#1a73e8; word-break:break-all;">' . $safeUrl . '</a></span>')
         . emailParagraph(mailEscape($footnote))
