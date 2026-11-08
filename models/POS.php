@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../controllers/RestockAlert.php';
+require_once __DIR__ . '/../includes/business_rules.php';
 
 class POS {
     private $conn;
@@ -117,6 +118,11 @@ class POS {
 
             if ($totalAmount <= 0) {
                 throw new Exception("Invalid transaction total.");
+            }
+
+            // SRS 3.1.a: a GCash / bank / cheque reference can only be used once
+            if (in_array($data['payment_method'] ?? '', ['GCash', 'Bank Transfer', 'Cheque'], true)) {
+                assertPaymentReferenceUnused($this->conn, $data['reference_number'] ?? '');
             }
 
             $queryTx = "

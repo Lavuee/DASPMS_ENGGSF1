@@ -207,15 +207,7 @@ class PartOrder {
             }
 
             if ($new_status === 'Cancelled') {
-                $stmtUpdate = $this->conn->prepare("
-                    UPDATE part_order
-                    SET status = 'Cancelled',
-                        cancellation_reason = ?,
-                        cancelled_at = NOW(),
-                        cancelled_by = ?
-                    WHERE order_id = ?
-                ");
-                $stmtUpdate->execute([htmlspecialchars(strip_tags($cancellation_reason)), $user_id, $order_id]);
+                $this->markCancelled($order_id, $cancellation_reason, $user_id);
             } else {
                 $stmtUpdate = $this->conn->prepare("UPDATE part_order SET status = ? WHERE order_id = ?");
                 $stmtUpdate->execute([$new_status, $order_id]);
@@ -297,6 +289,9 @@ class PartOrder {
                 if (floatval($order['gcash_payment_amount'] ?? 0) <= 0) {
                     throw new Exception("GCash payment amount is missing or invalid.");
                 }
+
+                // SRS 3.1.a: the same GCash reference must not already be used elsewhere
+                assertPaymentReferenceUnused($this->conn, $order['gcash_reference'], null, $order_id);
             }
 
             if ($verification_status === 'Pending Verification') {
@@ -443,6 +438,87 @@ class PartOrder {
         }
 
         return in_array($new_status, $allowedTransitions[$current_status]);
+    }
+
+    // Shared by staff and customer cancellation (SRS UC16: the reason is always stored)
+    private function markCancelled($order_id, $reason, $user_id) {
+        $this->conn->prepare("
+            UPDATE part_order
+            SET status = 'Cancelled',
+                cancellation_reason = ?,
+                cancelled_at = NOW(),
+                cancelled_by = ?
+            WHERE order_id = ?
+        ")->execute([htmlspecialchars(strip_tags($reason)), $user_id, intval($order_id)]);
+    }
+
+    /*
+        SRS 3.2 Cancel Order / UC16: the customer cancels their own reservation while the shop has not
+        confirmed it yet (status Pending) and nothing has been paid. Anything else: contact the shop.
+        Throws Exception with a message for the customer.
+    */
+    public function cancelByCustomer($order_id, $customer_id, $user_id, $reason) {
+        $order_id = intval($order_id);
+        $reason = trim((string) $reason);
+
+        if ($reason === '') {
+            throw new Exception("Please choose a reason for cancelling.");
+        }
+
+        if (mb_strlen($reason) > 200) {
+            throw new Exception("The reason must be 200 characters or fewer.");
+        }
+
+        $this->conn->beginTransaction();
+
+        try {
+            $stmt = $this->conn->prepare("
+                SELECT order_id, status, gcash_reference, gcash_payment_amount
+                FROM part_order
+                WHERE order_id = ? AND customer_id = ?
+                LIMIT 1
+                FOR UPDATE
+            ");
+            $stmt->execute([$order_id, intval($customer_id)]);
+            $order = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            if (!$order) {
+                throw new Exception("Order not found.");
+            }
+
+            if ($order['status'] !== 'Pending') {
+                throw new Exception("This order can no longer be cancelled because the shop has already confirmed it. Please contact the shop.");
+            }
+
+            $invoice = $this->getPartOrderInvoice($order_id);
+            $stmtPaid = $this->conn->prepare("SELECT COUNT(*) FROM payment_transaction WHERE part_order_id = ? AND status = 'Paid'");
+            $stmtPaid->execute([$order_id]);
+
+            if (($invoice && floatval($invoice['amount_paid']) > 0)
+                || floatval($order['gcash_payment_amount'] ?? 0) > 0
+                || trim((string) ($order['gcash_reference'] ?? '')) !== ''
+                || intval($stmtPaid->fetchColumn()) > 0) {
+                throw new Exception("This order already has a payment. Please contact the shop to cancel it and arrange a refund.");
+            }
+
+            // Same clean-up as a staff cancellation: reserved parts go back, an unpaid invoice is voided
+            $this->restoreStockIfAlreadyReserved($order_id);
+            if ($invoice) {
+                $this->conn->prepare("UPDATE invoice SET is_voided = 1 WHERE invoice_id = ?")->execute([intval($invoice['invoice_id'])]);
+            }
+
+            $this->markCancelled($order_id, 'Cancelled by customer: ' . $reason, intval($user_id));
+
+            logActivity($this->conn, 'Customer cancelled parts order', 'Web order', $order_id, 'PO-' . $order_id, 'Reason: ' . $reason);
+
+            $this->conn->commit();
+            return true;
+        } catch (Exception $e) {
+            if ($this->conn->inTransaction()) {
+                $this->conn->rollBack();
+            }
+            throw $e;
+        }
     }
 
     private function getPartOrderInvoice($order_id) {

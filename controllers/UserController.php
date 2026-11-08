@@ -128,14 +128,42 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
 
             $user->user_id = $userId;
 
+            $archivedStmt = $db->prepare("SELECT archived_at FROM user WHERE user_id = ? LIMIT 1");
+            $archivedStmt->execute([$userId]);
+            if (!empty($archivedStmt->fetchColumn())) {
+                throw new Exception("This account is archived. Restore it first, then reactivate it.");
+            }
+
             if ($user->reactivate()) {
                 logActivity($db, 'Reactivated staff account', 'Staff account', $userId, activityRef($db, 'Staff account', $userId));
                 $_SESSION['success_message'] = "Staff account reactivated successfully.";
             } else {
-                $_SESSION['error_message'] = "Failed to reactivate account. Owner account cannot be modified here.";
+                $_SESSION['error_message'] = "Failed to reactivate account. Restore an archived account first; the Owner account cannot be modified here.";
             }
 
             redirectToUsers();
+        }
+
+        // SRS 3.2 Archive Account (UC13)
+        if ($action === 'archive' || $action === 'restore') {
+            $userId = intval($_POST['user_id'] ?? 0);
+
+            if ($userId <= 0) {
+                throw new Exception("Invalid staff account.");
+            }
+
+            if ($action === 'archive') {
+                $user->archive($userId, intval($_SESSION['user_id'] ?? 0));
+                logActivity($db, 'Archived staff account', 'Staff account', $userId, activityRef($db, 'Staff account', $userId));
+                $_SESSION['success_message'] = "Staff account archived. It can no longer log in, and its records stay in DASPMS.";
+                header("Location: ../views/users.php?view=archived");
+            } else {
+                $user->restore($userId);
+                logActivity($db, 'Restored staff account', 'Staff account', $userId, activityRef($db, 'Staff account', $userId), 'Back in the Deactivated list; reactivate it to allow log in again.');
+                $_SESSION['success_message'] = "Staff account restored. It is in the Deactivated list; reactivate it to allow log in again.";
+                header("Location: ../views/users.php?view=deactivated");
+            }
+            exit;
         }
 
         throw new Exception("Invalid action.");

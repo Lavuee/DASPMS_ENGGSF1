@@ -331,7 +331,7 @@ $hour = intval(date('H'));
                 </tbody>
             </table>
             <?php if (!empty($salesToday)): ?>
-                <p class="sp-week-foot"><span><?= count($salesToday) ?> sale<?= count($salesToday) === 1 ? '' : 's' ?> today</span><span class="sp-mono">Completed total <?= cpMoney($salesTotal) ?></span></p>
+                <p class="sp-week-foot"><span><?= count($salesToday) ?> sale<?= count($salesToday) === 1 ? '' : 's' ?> today</span><?php if (can('reports.view')): // SRS 3.4 (8): summed revenue is for the Owner only ?><span class="sp-mono">Completed total <?= cpMoney($salesTotal) ?></span><?php endif; ?></p>
             <?php endif; ?>
         </section>
     </main>

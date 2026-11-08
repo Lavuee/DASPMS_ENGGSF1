@@ -166,7 +166,8 @@ function handleLogin(PDO $db) {
         $passwordOk = false;
     }
 
-    if (!$user || intval($user['is_active']) !== 1 || !$passwordOk) {
+    // An archived account (SRS UC13) is treated like a deactivated one: it never logs in
+    if (!$user || intval($user['is_active']) !== 1 || !empty($user['archived_at']) || !$passwordOk) {
         recordRateLimitAttempt($db, $accountKey, LOGIN_MAX_ATTEMPTS, LOGIN_WINDOW_SECONDS, LOGIN_LOCK_SECONDS);
         recordRateLimitAttempt($db, $ipKey, LOGIN_IP_MAX_ATTEMPTS, LOGIN_WINDOW_SECONDS, LOGIN_LOCK_SECONDS);
         throw new Exception("Invalid username/email or password.");

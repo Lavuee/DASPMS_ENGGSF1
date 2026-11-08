@@ -90,8 +90,10 @@ $stmtOrders = $db->prepare("
         po.gcash_verified_at,
         po.payment_notes,
         po.status,
+        po.cancellation_reason,
         po.total_amount,
         i.payment_status,
+        i.amount_paid,
         i.balance_due,
         GROUP_CONCAT(
             CONCAT(p.part_name, ' x', poi.quantity)
@@ -116,8 +118,10 @@ $stmtOrders = $db->prepare("
         po.gcash_verified_at,
         po.payment_notes,
         po.status,
+        po.cancellation_reason,
         po.total_amount,
         i.payment_status,
+        i.amount_paid,
         i.balance_due
     ORDER BY 
         po.order_date DESC,
@@ -1113,6 +1117,20 @@ $customerFirstName = $_SESSION['first_name'] ?? 'Customer';
                                                 }
                                             ?>
                                         </p>
+                                        <?php
+                                            // SRS UC16: the customer may cancel only while the shop has not confirmed it and nothing is paid
+                                            $orderStatus = $order['status'] ?? '';
+                                            $hasPayment = floatval($order['amount_paid'] ?? 0) > 0 || $gcashAmount > 0 || $gcashReference !== '';
+                                            $customerCanCancel = $orderStatus === 'Pending' && !$hasPayment;
+                                        ?>
+                                        <?php if ($orderStatus === 'Cancelled' && !empty($order['cancellation_reason'])): ?>
+                                            <p class="cp-order-help">Reason: <?php echo cpEscape(html_entity_decode($order['cancellation_reason'], ENT_QUOTES, 'UTF-8')); ?></p>
+                                        <?php elseif ($customerCanCancel): ?>
+                                            <button type="button" class="cp-btn cp-btn-line cp-btn-sm mt-2" data-bs-toggle="modal" data-bs-target="#cancelOrderModal"
+                                                    data-order-id="<?php echo intval($order['order_id']); ?>">Cancel order</button>
+                                        <?php elseif (!in_array($orderStatus, ['Completed', 'Cancelled'], true)): ?>
+                                            <p class="cp-order-help cp-faint">To cancel, please contact the shop.</p>
+                                        <?php endif; ?>
                                     </div>
                                 </td>
                             </tr>
@@ -1123,6 +1141,45 @@ $customerFirstName = $_SESSION['first_name'] ?? 'Customer';
         <?php endif; ?>
     </section>
 </main>
+
+<!-- CANCEL PARTS ORDER (SRS UC16: reason required) -->
+<div class="modal fade cp-modal" id="cancelOrderModal" tabindex="-1" aria-labelledby="cancelOrderTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form action="../controllers/CustomerOrderController.php" method="POST" class="modal-content" id="cancelOrderForm">
+            <?= csrfField() ?>
+            <input type="hidden" name="action" value="cancel_customer_order">
+            <input type="hidden" name="order_id" id="cancelOrderId" value="">
+
+            <div class="cp-modal-head">
+                <div>
+                    <p class="cp-label">Order <span class="cp-mono" id="cancelOrderNumber"></span></p>
+                    <h2 class="cp-modal-title" id="cancelOrderTitle">Cancel this order?</h2>
+                </div>
+                <button type="button" class="cp-modal-x" data-bs-dismiss="modal" aria-label="Close">&times;</button>
+            </div>
+
+            <div class="cp-modal-body">
+                <p class="cp-order-help" style="margin-top: 0">The shop has not confirmed this order yet, so you can still cancel it.</p>
+                <label for="cancelOrderReason" class="cp-label">Reason</label>
+                <select name="cancel_reason" id="cancelOrderReason" class="cp-input" required>
+                    <option value="Changed my mind" selected>Changed my mind</option>
+                    <option value="Ordered the wrong part">Ordered the wrong part</option>
+                    <option value="Found it elsewhere">Found it elsewhere</option>
+                    <option value="Other">Other</option>
+                </select>
+                <div id="cancelOrderOtherWrap" hidden style="margin-top: 12px">
+                    <label for="cancelOrderOther" class="cp-label">Tell us the reason</label>
+                    <input type="text" name="cancel_reason_other" id="cancelOrderOther" class="cp-input" maxlength="150">
+                </div>
+            </div>
+
+            <div class="cp-modal-foot">
+                <button type="button" class="cp-btn cp-btn-line" data-bs-dismiss="modal">Keep order</button>
+                <button type="submit" class="cp-btn cp-btn-dark" style="background: var(--cp-red); border-color: var(--cp-red);">Cancel order</button>
+            </div>
+        </form>
+    </div>
+</div>
 
 <!-- REQUEST SERVICE MODAL -->
 <div class="modal fade cp-modal" id="requestServiceModal" tabindex="-1" aria-labelledby="requestServiceModalLabel" aria-hidden="true">
@@ -1354,6 +1411,37 @@ document.addEventListener('DOMContentLoaded', function () {
             document.getElementById('edit_year').value = button.getAttribute('data-year') || '';
             document.getElementById('edit_color').value = button.getAttribute('data-color') || '';
             document.getElementById('edit_notes').value = button.getAttribute('data-notes') || '';
+        });
+    }
+
+    // Cancel parts order: which order, and the "Other" reason box
+    const cancelOrderModal = document.getElementById('cancelOrderModal');
+    if (cancelOrderModal) {
+        const reason = document.getElementById('cancelOrderReason');
+        const otherWrap = document.getElementById('cancelOrderOtherWrap');
+        const other = document.getElementById('cancelOrderOther');
+        const syncOther = function () {
+            const isOther = reason.value === 'Other';
+            otherWrap.hidden = !isOther;
+            other.required = isOther;
+        };
+
+        cancelOrderModal.addEventListener('show.bs.modal', function (event) {
+            const button = event.relatedTarget;
+            if (!button) return;
+            document.getElementById('cancelOrderId').value = button.getAttribute('data-order-id') || '';
+            document.getElementById('cancelOrderNumber').textContent = 'PO-' + (button.getAttribute('data-order-id') || '');
+            reason.value = 'Changed my mind';
+            other.value = '';
+            syncOther();
+        });
+
+        reason.addEventListener('change', syncOther);
+        document.getElementById('cancelOrderForm').addEventListener('submit', function (e) {
+            if (reason.value === 'Other' && other.value.trim() === '') {
+                e.preventDefault();
+                cpFieldError(other, 'Please type the reason for cancelling.');
+            }
         });
     }
 });

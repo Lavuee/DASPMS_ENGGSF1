@@ -70,7 +70,7 @@ try {
                 '₱' . number_format($amount, 2) . ' by ' . $method . ($reference_number !== '' ? ' (ref ' . $reference_number . ')' : ''));
             $_SESSION['success_message'] = "Payment of ₱" . number_format($amount, 2) . " recorded successfully.";
         } else {
-            $_SESSION['error_message'] = "Unable to record payment. Please check the invoice balance.";
+            $_SESSION['error_message'] = $billing->lastError !== '' ? $billing->lastError : "Unable to record payment. Please check the invoice balance.";
         }
     } else {
         throw new Exception("Invalid billing action.");

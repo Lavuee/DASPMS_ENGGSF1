@@ -14,7 +14,31 @@ $stmt = $db->prepare("
     ORDER BY role ASC, last_name ASC
 ");
 $stmt->execute();
-$users = $stmt->fetchAll(PDO::FETCH_ASSOC);
+$allStaff = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+// SRS UC13: Active / Deactivated / Archived lists (archived accounts are hidden from the other two)
+$staffView = $_GET['view'] ?? 'active';
+if (!in_array($staffView, ['active', 'deactivated', 'archived'], true)) {
+    $staffView = 'active';
+}
+
+$staffGroup = function ($u) {
+    if (!empty($u['archived_at'])) {
+        return 'archived';
+    }
+    return intval($u['is_active'] ?? 1) === 1 ? 'active' : 'deactivated';
+};
+
+$viewCounts = ['active' => 0, 'deactivated' => 0, 'archived' => 0];
+$staffNames = [];
+foreach ($allStaff as $staffRow) {
+    $viewCounts[$staffGroup($staffRow)]++;
+    $staffNames[intval($staffRow['user_id'])] = trim(($staffRow['first_name'] ?? '') . ' ' . ($staffRow['last_name'] ?? ''));
+}
+
+$users = array_values(array_filter($allStaff, function ($u) use ($staffGroup, $staffView) {
+    return $staffGroup($u) === $staffView;
+}));
 
 function getStaffBadgeClass($role) {
     if ($role === 'Owner') {
@@ -32,7 +56,6 @@ function getStaffStatusBadgeClass($isActive) {
     return intval($isActive) === 1 ? 'staff-status-badge status-active' : 'staff-status-badge status-inactive';
 }
 
-$activeCount = count(array_filter($users, function ($u) { return intval($u['is_active'] ?? 1) === 1; }));
 $staffRoles = ['Cashier', 'Head Mechanic']; // Owner accounts are not created or edited here
 
 // Name, role and username fields shared by the Register and Edit popups
@@ -115,10 +138,10 @@ $staffDialogs = '';
                 <div class="sp-toolbar-actions"><?= $pageActions ?></div>
             </div>
 
-            <div class="sp-chips" role="group" aria-label="Filter by status">
-                <button type="button" class="sp-chip" data-sp-chip="all" aria-pressed="true">All <span class="sp-chip-count"><?= count($users) ?></span></button>
-                <button type="button" class="sp-chip is-ok" data-sp-chip="active" aria-pressed="false"><span class="sp-chip-dot"></span>Active <span class="sp-chip-count"><?= $activeCount ?></span></button>
-                <button type="button" class="sp-chip is-done" data-sp-chip="inactive" aria-pressed="false"><span class="sp-chip-dot"></span>Inactive <span class="sp-chip-count"><?= count($users) - $activeCount ?></span></button>
+            <div class="sp-chips" role="group" aria-label="Show accounts">
+                <?php foreach (['active' => ['Active', 'is-ok'], 'deactivated' => ['Deactivated', 'is-done'], 'archived' => ['Archived', 'is-done']] as $viewKey => [$viewLabel, $viewTone]): ?>
+                    <a href="users.php?view=<?= $viewKey ?>" class="sp-chip <?= $viewTone ?>" aria-pressed="<?= $staffView === $viewKey ? 'true' : 'false' ?>"><span class="sp-chip-dot"></span><?= $viewLabel ?> <span class="sp-chip-count"><?= $viewCounts[$viewKey] ?></span></a>
+                <?php endforeach; ?>
             </div>
 
             <p class="sp-showing" data-sp-showing aria-live="polite">Showing <?= count($users) ?> of <?= count($users) ?></p>
@@ -140,16 +163,35 @@ $staffDialogs = '';
                     $userId = intval($u['user_id']);
                     $fullName = trim(($u['first_name'] ?? '') . ' ' . ($u['last_name'] ?? ''));
                     $isActive = intval($u['is_active'] ?? 1) === 1;
+                    $isArchived = !empty($u['archived_at']);
                     $isOwnerAccount = $u['role'] === 'Owner';
                     ?>
-                    <tr data-status="<?= $isActive ? 'active' : 'inactive' ?>" data-search="<?= cpEscape(strtolower($fullName . ' ' . $u['username'] . ' ' . $u['role'])) ?>">
+                    <tr data-status="<?= $staffGroup($u) ?>" data-search="<?= cpEscape(strtolower($fullName . ' ' . $u['username'] . ' ' . $u['role'])) ?>">
                         <td data-label="Staff"><span class="sp-ref"><?= cpEscape($fullName) ?></span></td>
                         <td data-label="Username" class="sp-mono"><?= cpEscape($u['username']) ?></td>
                         <td data-label="Role"><?= cpEscape($u['role']) ?></td>
-                        <td data-label="Status"><?= cpBadge($isActive ? 'Active' : 'Inactive') ?></td>
+                        <td data-label="Status">
+                            <?php if ($isArchived): ?>
+                                <div>
+                                    <span class="st done">Archived</span>
+                                    <span class="cp-cell-sub"><?= date('M j, Y', strtotime($u['archived_at'])) ?><?= !empty($staffNames[intval($u['archived_by'] ?? 0)]) ? ' · by ' . cpEscape($staffNames[intval($u['archived_by'])]) : '' ?></span>
+                                </div>
+                            <?php else: ?>
+                                <?= cpBadge($isActive ? 'Active' : 'Inactive') ?>
+                            <?php endif; ?>
+                        </td>
                         <td class="cp-num">
                             <?php if ($isOwnerAccount): ?>
                                 <span class="cp-hint">Main account</span>
+                            <?php elseif ($isArchived): ?>
+                                <form action="../controllers/UserController.php" method="POST"
+                                      data-cp-confirm="The account goes back to the Deactivated list. It still cannot log in until you reactivate it."
+                                      data-cp-confirm-title="Restore this account?" data-cp-confirm-yes="Restore" data-cp-confirm-no="Go back" data-cp-confirm-tone="dark">
+                                    <?= csrfField() ?>
+                                    <input type="hidden" name="action" value="restore">
+                                    <input type="hidden" name="user_id" value="<?= $userId ?>">
+                                    <button type="submit" class="cp-btn cp-btn-line cp-btn-sm">Restore</button>
+                                </form>
                             <?php else: ?>
                                 <div class="sp-row-actions">
                                     <button type="button" class="cp-btn cp-btn-line cp-btn-sm" data-sp-open="#staffEdit<?= $userId ?>">Edit</button>
@@ -162,12 +204,22 @@ $staffDialogs = '';
                                         <input type="hidden" name="user_id" value="<?= $userId ?>">
                                         <button type="submit" class="cp-btn cp-btn-line cp-btn-sm<?= $isActive ? ' sp-btn-cancel' : '' ?>"><?= $isActive ? 'Deactivate' : 'Reactivate' ?></button>
                                     </form>
+                                    <?php if (!$isActive): ?>
+                                        <form action="../controllers/UserController.php" method="POST"
+                                              data-cp-confirm="Archive this account? It will be hidden from the staff list and cannot log in. Its records stay in DASPMS."
+                                              data-cp-confirm-title="Archive this account?" data-cp-confirm-yes="Archive" data-cp-confirm-no="Go back">
+                                            <?= csrfField() ?>
+                                            <input type="hidden" name="action" value="archive">
+                                            <input type="hidden" name="user_id" value="<?= $userId ?>">
+                                            <button type="submit" class="cp-btn cp-btn-line cp-btn-sm sp-btn-cancel">Archive</button>
+                                        </form>
+                                    <?php endif; ?>
                                 </div>
                             <?php endif; ?>
                         </td>
                     </tr>
 
-                    <?php if (!$isOwnerAccount): ?>
+                    <?php if (!$isOwnerAccount && !$isArchived): ?>
                         <?php ob_start(); ?>
                         <div class="sp-dialog" id="staffEdit<?= $userId ?>" role="dialog" aria-modal="true" aria-labelledby="staffEditTitle<?= $userId ?>" hidden>
                             <div class="sp-dialog-box">
@@ -201,7 +253,7 @@ $staffDialogs = '';
                     <td colspan="5">No staff match your search or filter.</td>
                 </tr>
                 <?php if (empty($users)): ?>
-                    <tr class="sp-empty-row"><td colspan="5">No staff accounts yet.</td></tr>
+                    <tr class="sp-empty-row"><td colspan="5"><?= ['active' => 'No active staff accounts.', 'deactivated' => 'No deactivated accounts.', 'archived' => 'No archived accounts.'][$staffView] ?></td></tr>
                 <?php endif; ?>
             </tbody>
         </table>

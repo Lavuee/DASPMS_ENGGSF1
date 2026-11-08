@@ -391,7 +391,7 @@ window.addEventListener('load', function () {
         const chips = Array.from(bar.querySelectorAll('[data-sp-chip]'));
         const showing = bar.querySelector('[data-sp-showing]');
         const emptyRow = list.querySelector('[data-sp-empty]');
-        const rows = Array.from(list.children).filter(function (row) { return !row.hasAttribute('data-sp-empty'); });
+        const rows = Array.from(list.children).filter(function (row) { return !row.hasAttribute('data-sp-empty') && !row.classList.contains('sp-empty-row'); }); // "No ... yet" rows are not records
         let chip = 'all';
 
         rows.forEach(function (row) {

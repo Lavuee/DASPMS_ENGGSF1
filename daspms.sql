@@ -392,6 +392,7 @@ CREATE TABLE `part_order` (
   `cancelled_by` int(11) DEFAULT NULL,
   PRIMARY KEY (`order_id`),
   KEY `customer_id` (`customer_id`),
+  KEY `idx_part_order_gcash_ref` (`gcash_reference`),
   CONSTRAINT `part_order_ibfk_1` FOREIGN KEY (`customer_id`) REFERENCES `customer` (`customer_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -486,6 +487,7 @@ CREATE TABLE `payment` (
   PRIMARY KEY (`payment_id`),
   KEY `fk_invoice_id_pm` (`invoice_id`),
   KEY `fk_received_by_pm` (`received_by`),
+  KEY `idx_payment_reference` (`reference_number`),
   CONSTRAINT `fk_invoice_id_pm` FOREIGN KEY (`invoice_id`) REFERENCES `invoice` (`invoice_id`),
   CONSTRAINT `fk_received_by_pm` FOREIGN KEY (`received_by`) REFERENCES `user` (`user_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
@@ -882,6 +884,8 @@ CREATE TABLE `user` (
   `password_changed_at` datetime DEFAULT NULL,
   `role` enum('Owner','Cashier','Head Mechanic','Customer') NOT NULL,
   `is_active` tinyint(1) NOT NULL DEFAULT 1,
+  `archived_at` datetime DEFAULT NULL,
+  `archived_by` int(11) DEFAULT NULL,
   `is_verified` tinyint(1) NOT NULL DEFAULT 0,
   `verification_token` varchar(255) DEFAULT NULL,
   `verification_expires_at` datetime DEFAULT NULL,
@@ -901,7 +905,7 @@ CREATE TABLE `user` (
 
 LOCK TABLES `user` WRITE;
 /*!40000 ALTER TABLE `user` DISABLE KEYS */;
-INSERT INTO `user` VALUES (1,'Admin',NULL,'Owner','owner','$2y$10$t60Q5eTSQrJh0468lRZWXup38MgYxRQSILv5K27ZOk3BH/jN5oDw2','2026-10-03 00:11:56','Owner',1,1,NULL,NULL,'2026-04-25 12:45:00','2026-04-25 12:45:00','leelav.viin@gmail.com','2026-10-03 00:12:56');
+INSERT INTO `user` VALUES (1,'Admin',NULL,'Owner','owner','$2y$10$t60Q5eTSQrJh0468lRZWXup38MgYxRQSILv5K27ZOk3BH/jN5oDw2','2026-10-03 00:11:56','Owner',1,NULL,NULL,1,NULL,NULL,'2026-04-25 12:45:00','2026-04-25 12:45:00','leelav.viin@gmail.com','2026-10-03 00:12:56');
 /*!40000 ALTER TABLE `user` ENABLE KEYS */;
 UNLOCK TABLES;
 

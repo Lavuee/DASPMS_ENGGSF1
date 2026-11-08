@@ -136,7 +136,7 @@ function endSessionWithMessage($message) {
 function sessionAccountIsValid() {
     $db = (new Database())->getConnection();
     $stmt = $db->prepare("
-        SELECT role, is_active, is_verified, password_changed_at
+        SELECT role, is_active, is_verified, password_changed_at, archived_at
         FROM user
         WHERE user_id = ?
         LIMIT 1
@@ -144,7 +144,7 @@ function sessionAccountIsValid() {
     $stmt->execute([intval($_SESSION['user_id'] ?? 0)]);
     $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
-    if (!$user || intval($user['is_active']) !== 1 || intval($user['is_verified']) !== 1) {
+    if (!$user || intval($user['is_active']) !== 1 || !empty($user['archived_at']) || intval($user['is_verified']) !== 1) {
         return false;
     }
 

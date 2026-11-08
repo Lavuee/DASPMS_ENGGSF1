@@ -24,7 +24,7 @@ function requestPasswordReset(PDO $db, $email) {
     $stmt = $db->prepare("
         SELECT user_id, first_name, email
         FROM user
-        WHERE email = ? AND is_active = 1
+        WHERE email = ? AND is_active = 1 AND archived_at IS NULL
         LIMIT 1
     ");
     $stmt->execute([$email]);
@@ -75,6 +75,7 @@ function findValidPasswordReset(PDO $db, $token) {
           AND pr.used_at IS NULL
           AND pr.expires_at > NOW()
           AND u.is_active = 1
+          AND u.archived_at IS NULL
         LIMIT 1
     ");
     $stmt->execute([hashToken($token)]);

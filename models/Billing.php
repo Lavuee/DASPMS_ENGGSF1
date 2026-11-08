@@ -4,6 +4,9 @@ require_once __DIR__ . '/../includes/business_rules.php';
 class Billing {
     private $conn;
 
+    // Why the last receivePayment() failed (shown to staff); empty when it worked
+    public $lastError = '';
+
     public function __construct($db) {
         $this->conn = $db;
     }
@@ -422,6 +425,10 @@ class Billing {
                 throw new Exception("Reference number is required.");
             }
 
+            if (in_array($method, ['GCash', 'Bank Transfer', 'Cheque'])) {
+                assertPaymentReferenceUnused($this->conn, $ref); // SRS 3.1.a: no duplicate references
+            }
+
             $stmtInv = $this->conn->prepare("
                 SELECT 
                     invoice_id, 
@@ -515,12 +522,14 @@ class Billing {
             }
 
             $this->conn->commit();
+            $this->lastError = '';
             return true;
         } catch (Exception $e) {
             if ($this->conn->inTransaction()) {
                 $this->conn->rollBack();
             }
 
+            $this->lastError = $e->getMessage();
             return false;
         }
     }
@@ -546,6 +555,10 @@ class Billing {
 
         if (in_array($method, ['GCash', 'Bank Transfer', 'Cheque'], true) && $ref === '') {
             throw new Exception("Reference number is required for {$method} payments.");
+        }
+
+        if (in_array($method, ['GCash', 'Bank Transfer', 'Cheque'], true)) {
+            assertPaymentReferenceUnused($this->conn, $ref); // SRS 3.1.a: no duplicate references
         }
 
         $this->conn->beginTransaction();
