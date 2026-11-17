@@ -3,12 +3,12 @@
     "Enter your code" page: has the email being verified in this session been verified yet?
     GET -> JSON { verified: true|false }
 
-    Lets views/verify_code.php notice when the customer clicked the link in the email (often in
+    Lets views/auth/verify_code.php notice when the customer clicked the link in the email (often in
     another tab) and take them to log in. It only checks the email of the person who signed up or
     logged in in this session ($_SESSION['verify_owner'], set by AuthController), never an email sent
     in the request, so it cannot be used to test which addresses have accounts.
 */
-require_once __DIR__ . '/../includes/auth.php';
+require_once __DIR__ . '/../core/auth.php';
 require_once '../config/Database.php';
 
 header('Content-Type: application/json; charset=utf-8');

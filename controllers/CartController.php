@@ -1,10 +1,10 @@
 <?php
-require_once __DIR__ . '/../includes/auth.php';
+require_once __DIR__ . '/../core/auth.php';
 
-require_once '../config/Database.php';
-require_once __DIR__ . '/../includes/cart_store.php';
+require_once __DIR__ . '/../config/Database.php';
+require_once __DIR__ . '/../services/cart_store.php';
 
-requirePermission('shop.purchase', '../views/login.php');
+requirePermission('shop.purchase', '../views/auth/login.php');
 
 $db = (new Database())->getConnection();
 
@@ -101,7 +101,7 @@ try {
         }
 
         $_SESSION['cp_toast'] = [true, 'Added to cart', $quantity . ' × ' . html_entity_decode($part['part_name'], ENT_QUOTES, 'UTF-8')];
-        header("Location: ../views/customer_cart.php");
+        header("Location: ../views/customer/customer_cart.php");
         exit;
     }
 
@@ -142,7 +142,7 @@ try {
         }
 
         cartSaveToDb($db);
-        header("Location: ../views/customer_cart.php");
+        header("Location: ../views/customer/customer_cart.php");
         exit;
     }
 
@@ -155,7 +155,7 @@ try {
 
         $_SESSION['cp_toast'] = [true, 'Item removed from cart'];
         cartSaveToDb($db);
-        header("Location: ../views/customer_cart.php");
+        header("Location: ../views/customer/customer_cart.php");
         exit;
     }
 
@@ -164,7 +164,7 @@ try {
 
         $_SESSION['cp_toast'] = [true, 'Cart cleared'];
         cartSaveToDb($db);
-        header("Location: ../views/customer_cart.php");
+        header("Location: ../views/customer/customer_cart.php");
         exit;
     }
 
@@ -176,7 +176,7 @@ try {
     }
 
     $_SESSION['cp_toast'] = [false, $e->getMessage()];
-    header("Location: ../views/customer_cart.php");
+    header("Location: ../views/customer/customer_cart.php");
     exit;
 }
 ?>

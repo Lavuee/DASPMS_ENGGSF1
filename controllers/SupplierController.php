@@ -1,9 +1,9 @@
 <?php
-require_once __DIR__ . '/../includes/auth.php';
-require_once __DIR__ . '/../includes/activity_log.php';
-require_once '../config/Database.php';
+require_once __DIR__ . '/../core/auth.php';
+require_once __DIR__ . '/../services/activity_log.php';
+require_once __DIR__ . '/../config/Database.php';
 
-requirePermission('suppliers.manage', '../views/login.php');
+requirePermission('suppliers.manage', '../views/auth/login.php');
 
 // Values are stored as plain text and escaped when displayed.
 function cleanInput($value) {
@@ -60,7 +60,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
             $stmt->execute([$id]);
             logActivity($db, 'Archived supplier', 'Supplier', $id, activityRef($db, 'Supplier', $id));
             $_SESSION['success_message'] = ['Supplier archived', html_entity_decode((string) (activityRef($db, 'Supplier', $id)), ENT_QUOTES, 'UTF-8')];
-            header("Location: ../views/suppliers.php?view=archived");
+            header("Location: ../views/staff/suppliers.php?view=archived");
             exit;
         }
 
@@ -83,5 +83,5 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
     }
 }
 
-header("Location: ../views/suppliers.php");
+header("Location: ../views/staff/suppliers.php");
 exit;

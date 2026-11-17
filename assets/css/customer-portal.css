@@ -4008,7 +4008,7 @@ html:not(.js) .cpd-tabpanels > .offerings-panel {
     white-space: nowrap;
 }
 
-/* ---------- "Done" pop-up for finished transactions (includes/done_popup.php) ---------- */
+/* ---------- "Done" pop-up for finished transactions (views/components/done_popup.php) ---------- */
 .cp-done {
     position: fixed;
     inset: 0;

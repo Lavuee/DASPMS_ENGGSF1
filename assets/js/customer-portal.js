@@ -431,7 +431,7 @@
 /* ---------- Pop-up message (Shopee style) ----------
    cpToast(true, 'Added to cart', '1 × Switches')   centred box with a check, closes by itself after 2.5s
    cpToast(false, 'Quantity exceeds available stock.') same box with a cross, stays 3.5s
-   Every success_message from a controller also shows here (cpFlash in includes/customer_ui.php).
+   Every success_message from a controller also shows here (cpFlash in views/components/customer_ui.php).
    Pages can also queue one for page load: <div data-cp-toast data-ok="1" data-title="..." data-detail="..."> */
 (function () {
     let box = null;
@@ -463,7 +463,7 @@
         }, ok ? 2500 : 3500);
     };
 
-    // "Done" pop-up after a finished transaction (printed by cpDonePopup in includes/customer_ui.php)
+    // "Done" pop-up after a finished transaction (printed by cpDonePopup in views/components/customer_ui.php)
     function showDone() {
         const done = document.querySelector('[data-cp-done]');
         if (!done) return;

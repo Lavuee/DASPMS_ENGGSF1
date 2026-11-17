@@ -1,4 +1,4 @@
-// Public site header behavior (partials/public-navbar.php).
+// Public site header behavior (views/layouts/public-navbar.php).
 // Small screens: the MENU button opens the links as a panel under the header. It closes on a
 // link tap, on Escape, on a tap outside, or on MENU again, and the page behind does not scroll while it is open.
 // Without JavaScript the links simply stay visible, so nothing is ever unreachable.

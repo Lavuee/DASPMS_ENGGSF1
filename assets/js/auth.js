@@ -4,7 +4,7 @@
 (function () {
     const rules = {
         length: function (v) { return v.length >= 8; },
-        letter: function (v) { return /[A-Za-z]/.test(v); },   // same rules as includes/passwords.php
+        letter: function (v) { return /[A-Za-z]/.test(v); },   // same rules as services/passwords.php
         number: function (v) { return /\d/.test(v); },
     };
 

@@ -1,13 +1,13 @@
 <?php
-require_once __DIR__ . '/../includes/auth.php';
-require_once __DIR__ . '/../includes/activity_log.php';
+require_once __DIR__ . '/../core/auth.php';
+require_once __DIR__ . '/../services/activity_log.php';
 
 require_once '../config/Database.php';
 require_once '../models/JobOrder.php';
-require_once '../includes/business_rules.php';
-require_once __DIR__ . '/../includes/done_popup.php';
+require_once __DIR__ . '/../services/business_rules.php';
+require_once __DIR__ . '/../views/components/done_popup.php';
 
-requireAnyPermission(['job_orders.manage', 'job_orders.progress'], '../views/login.php');
+requireAnyPermission(['job_orders.manage', 'job_orders.progress'], '../views/auth/login.php');
 
 $db = (new Database())->getConnection();
 $jobOrder = new JobOrder($db);
@@ -22,11 +22,11 @@ $canCompleteAndCancelJobOrders = can('job_orders.manage');
 function redirectJobOrders() {
     // The Head Mechanic job board posts return_to so it lands back on the board
     if (($_POST['return_to'] ?? '') === 'dashboard_mechanic.php') {
-        header("Location: ../views/dashboard_mechanic.php");
+        header("Location: ../views/staff/dashboard_mechanic.php");
         exit;
     }
 
-    header("Location: ../views/job_orders.php");
+    header("Location: ../views/staff/job_orders.php");
     exit;
 }
 
@@ -252,7 +252,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
                 throw new Exception("Only the Owner or Cashier can record a down payment.");
             }
 
-            require_once '../models/Billing.php';
+            require_once __DIR__ . '/../models/Billing.php';
 
             $job_order_id = intval($_POST['job_order_id'] ?? 0);
             $amount = floatval($_POST['amount'] ?? 0);
@@ -280,7 +280,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
                 'title' => 'Down payment recorded',
                 'detail' => trim($inv['job_order_number'] . ' · ' . cpDonePeso($amount) . ' · ' . $method, ' ·'),
                 'note' => 'The final bill will only show the remaining balance.',
-                'primary' => ['label' => 'View receipt', 'href' => 'print_invoice.php?invoice_id=' . intval($invoiceId),
+                'primary' => ['label' => 'View receipt', 'href' => '../print/print_invoice.php?invoice_id=' . intval($invoiceId),
                               'doc' => ['kind' => 'Invoice', 'ref' => $inv['invoice_number']]],
             ]);
             redirectJobOrders();

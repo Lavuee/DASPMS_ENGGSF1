@@ -1,6 +1,6 @@
 <?php
 /*
-    Customer records. Customer create/update/status actions are handled in views/customers.php.
+    Customer records. Customer create/update/status actions are handled in views/staff/customers.php.
 */
 class Customer {
     private $conn;

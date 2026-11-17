@@ -1,16 +1,16 @@
 <?php
-require_once __DIR__ . '/../includes/auth.php';
-require_once __DIR__ . '/../includes/activity_log.php';
+require_once __DIR__ . '/../core/auth.php';
+require_once __DIR__ . '/../services/activity_log.php';
 
-require_once '../config/Database.php';
-require_once '../includes/upload.php';
-require_once '../models/Service.php';
-require_once '../models/ServiceImage.php';
-require_once '../includes/business_rules.php';
+require_once __DIR__ . '/../config/Database.php';
+require_once __DIR__ . '/../services/upload.php';
+require_once __DIR__ . '/../models/Service.php';
+require_once __DIR__ . '/../models/ServiceImage.php';
+require_once __DIR__ . '/../services/business_rules.php';
 
 const SERVICE_IMAGE_DIR = '../assets/images/services/';
 
-requirePermission('services.manage', '../views/login.php');
+requirePermission('services.manage', '../views/auth/login.php');
 
 // Copies the submitted form fields onto the Service model.
 function fillServiceFromPost(Service $service) {
@@ -105,5 +105,5 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
     }
 }
 
-header("Location: ../views/services.php");
+header("Location: ../views/staff/services.php");
 exit;

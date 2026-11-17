@@ -1,6 +1,6 @@
 <?php
-require_once __DIR__ . '/../controllers/RestockAlert.php';
-require_once __DIR__ . '/../includes/business_rules.php';
+require_once __DIR__ . '/../services/RestockAlert.php';
+require_once __DIR__ . '/../services/business_rules.php';
 
 class POS {
     private $conn;

@@ -1,14 +1,14 @@
 <?php
-require_once __DIR__ . '/../includes/auth.php';
-require_once __DIR__ . '/../includes/activity_log.php';
+require_once __DIR__ . '/../core/auth.php';
+require_once __DIR__ . '/../services/activity_log.php';
 
-require_once '../config/Database.php';
-require_once '../includes/upload.php';
-require_once '../models/Part.php';
-require_once '../models/PartImage.php';
-require_once '../controllers/RestockAlert.php';
+require_once __DIR__ . '/../config/Database.php';
+require_once __DIR__ . '/../services/upload.php';
+require_once __DIR__ . '/../models/Part.php';
+require_once __DIR__ . '/../models/PartImage.php';
+require_once __DIR__ . '/../services/RestockAlert.php';
 
-requirePermission('inventory.manage', '../views/login.php');
+requirePermission('inventory.manage', '../views/auth/login.php');
 
 function cleanPostValue($key, $default = '') {
     return trim($_POST[$key] ?? $default);
@@ -16,7 +16,7 @@ function cleanPostValue($key, $default = '') {
 
 function redirectInventory($status = 'active') {
     $status = $status === 'archived' ? 'archived' : 'active';
-    header("Location: ../views/inventory.php?status=" . $status);
+    header("Location: ../views/staff/inventory.php?status=" . $status);
     exit;
 }
 
@@ -271,6 +271,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
     }
 }
 
-header("Location: ../views/inventory.php");
+header("Location: ../views/staff/inventory.php");
 exit;
 ?>

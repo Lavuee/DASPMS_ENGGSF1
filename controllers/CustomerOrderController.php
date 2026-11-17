@@ -4,15 +4,15 @@
     The customer is taken from the logged-in account, never from the form.
 */
 
-require_once __DIR__ . '/../includes/auth.php'; // session + CSRF / same-origin check on POST
+require_once __DIR__ . '/../core/auth.php'; // session + CSRF / same-origin check on POST
 
 require_once '../config/Database.php';
 require_once '../models/PartOrder.php';
 
-requirePermission('shop.purchase', '../views/login.php');
+requirePermission('shop.purchase', '../views/auth/login.php');
 
 function redirectCustomerOrders() {
-    header("Location: ../views/dashboard_customer.php#orderStatusSection");
+    header("Location: ../views/customer/dashboard_customer.php#orderStatusSection");
     exit;
 }
 

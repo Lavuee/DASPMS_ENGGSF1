@@ -3,8 +3,8 @@
     Apache error pages in the DASPMS design (see ErrorDocument in .htaccess).
     error.php?code=404 for a page that doesn't exist, error.php?code=403 for blocked files/folders.
 */
-require_once __DIR__ . '/includes/auth.php';
-require_once __DIR__ . '/includes/error_page.php';
+require_once __DIR__ . '/core/auth.php';
+require_once __DIR__ . '/core/error_page.php';
 
 $code = intval($_GET['code'] ?? 404) === 403 ? 403 : 404;
 
@@ -14,7 +14,7 @@ if (isLoggedIn()) {
     $actions[] = ['label' => '← Back to home', 'href' => ''];
 } else {
     $actions[] = ['label' => 'Back to home', 'href' => '', 'primary' => true];
-    $actions[] = ['label' => 'Log in', 'href' => 'views/login.php'];
+    $actions[] = ['label' => 'Log in', 'href' => 'views/auth/login.php'];
 }
 
 if ($code === 403) {

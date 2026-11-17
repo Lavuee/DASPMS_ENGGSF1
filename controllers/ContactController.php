@@ -1,18 +1,18 @@
 <?php
 /*
-    Public "Send a message" form (public_pages/contact.php).
+    Public "Send a message" form (views/public/contact.php).
     Emails the message to the shop inbox (CONTACT_INBOX in .env). Nothing is stored in the database.
     The customer's email is optional; when given, "Reply" in the shop's email app goes straight to them.
 */
 
-require_once '../includes/auth.php'; // session + CSRF check on POST
-require_once '../includes/mailer.php';
-require_once '../includes/rate_limit.php';
-require_once '../includes/contact_form.php';
+require_once __DIR__ . '/../core/auth.php'; // session + CSRF check on POST
+require_once __DIR__ . '/../services/mailer.php';
+require_once __DIR__ . '/../services/rate_limit.php';
+require_once __DIR__ . '/../services/contact_form.php';
 
 const CONTACT_MAX_PER_HOUR = 5;
 
-$back = '../public_pages/contact.php';
+$back = '../views/public/contact.php';
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
     header('Location: ' . $back);

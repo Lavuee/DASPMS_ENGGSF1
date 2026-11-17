@@ -135,7 +135,7 @@
         const pageGroup = { label: 'Pages', items: matchPages(term) };
         render([pageGroup], term);
         const id = ++request;
-        fetch('../controllers/StaffSearchController.php?q=' + encodeURIComponent(term), { credentials: 'same-origin' })
+        fetch('../../controllers/StaffSearchController.php?q=' + encodeURIComponent(term), { credentials: 'same-origin' })
             .then(function (r) { return r.ok ? r.json() : { groups: [] }; })
             .then(function (data) {
                 if (id !== request) return; // a newer search is running
@@ -272,7 +272,7 @@ window.addEventListener('load', function () {
 })();
 
 // Invoice / receipt viewer. A link like
-//   <a href="print_invoice.php?invoice_id=5" data-sp-doc data-sp-doc-kind="Invoice" data-sp-doc-ref="INV-0091" data-sp-doc-status="Not Paid">
+//   <a href="../print/print_invoice.php?invoice_id=5" data-sp-doc data-sp-doc-kind="Invoice" data-sp-doc-ref="INV-0091" data-sp-doc-status="Not Paid">
 // opens the document in a popup with Close, Download PDF and Print. Without JavaScript the link opens the page itself.
 (function () {
     let dialog = null;
@@ -373,7 +373,7 @@ window.addEventListener('load', function () {
 })();
 
 // "Download Excel (CSV)": a link with data-sp-export inside a [data-sp-filter] bar gets the filters
-// on screen added (chip=, type=, q=), so the file has the same rows as the table (includes/csv_export.php).
+// on screen added (chip=, type=, q=), so the file has the same rows as the table (services/csv_export.php).
 document.addEventListener('click', function (event) {
     const link = event.target.closest ? event.target.closest('a[data-sp-export]') : null;
     if (!link) return;

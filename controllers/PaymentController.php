@@ -1,9 +1,9 @@
 <?php
-require_once __DIR__ . '/../includes/auth.php';
-require_once '../includes/online_payment.php';
-require_once __DIR__ . '/../includes/done_popup.php';
+require_once __DIR__ . '/../core/auth.php';
+require_once __DIR__ . '/../services/online_payment.php';
+require_once __DIR__ . '/../views/components/done_popup.php';
 
-requirePermission('shop.pay_online', '../views/login.php');
+requirePermission('shop.pay_online', '../views/auth/login.php');
 
 $db = (new Database())->getConnection();
 $customerId = intval($_SESSION['customer_id'] ?? 0);
@@ -13,7 +13,7 @@ function redirectToOrders($messageKey = null, $message = null) {
         $_SESSION[$messageKey] = $message;
     }
 
-    header("Location: ../views/dashboard_customer.php#myOrdersSection");
+    header("Location: ../views/customer/dashboard_customer.php#myOrdersSection");
     exit;
 }
 

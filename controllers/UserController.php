@@ -1,12 +1,12 @@
 <?php
-require_once __DIR__ . '/../includes/auth.php';
-require_once __DIR__ . '/../includes/activity_log.php';
+require_once __DIR__ . '/../core/auth.php';
+require_once __DIR__ . '/../services/activity_log.php';
 
-require_once '../config/Database.php';
-require_once '../models/User.php';
-require_once '../includes/passwords.php';
+require_once __DIR__ . '/../config/Database.php';
+require_once __DIR__ . '/../models/User.php';
+require_once __DIR__ . '/../services/passwords.php';
 
-requirePermission('users.manage', '../views/login.php');
+requirePermission('users.manage', '../views/auth/login.php');
 
 $database = new Database();
 $db = $database->getConnection();
@@ -17,7 +17,7 @@ function cleanUserInput($value) {
 }
 
 function redirectToUsers() {
-    header("Location: ../views/users.php");
+    header("Location: ../views/staff/users.php");
     exit;
 }
 
@@ -156,12 +156,12 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
                 $user->archive($userId, intval($_SESSION['user_id'] ?? 0));
                 logActivity($db, 'Archived staff account', 'Staff account', $userId, activityRef($db, 'Staff account', $userId));
                 $_SESSION['success_message'] = ['Account archived', html_entity_decode((string) (activityRef($db, 'Staff account', $userId) . ' · can no longer log in'), ENT_QUOTES, 'UTF-8')];
-                header("Location: ../views/users.php?view=archived");
+                header("Location: ../views/staff/users.php?view=archived");
             } else {
                 $user->restore($userId);
                 logActivity($db, 'Restored staff account', 'Staff account', $userId, activityRef($db, 'Staff account', $userId), 'Back in the Deactivated list; reactivate it to allow log in again.');
                 $_SESSION['success_message'] = ['Account restored', html_entity_decode((string) (activityRef($db, 'Staff account', $userId) . ' · reactivate it to allow log in'), ENT_QUOTES, 'UTF-8')];
-                header("Location: ../views/users.php?view=deactivated");
+                header("Location: ../views/staff/users.php?view=deactivated");
             }
             exit;
         }

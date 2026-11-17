@@ -1,12 +1,12 @@
 <?php
-require_once __DIR__ . '/../includes/auth.php';
-require_once __DIR__ . '/../includes/activity_log.php';
+require_once __DIR__ . '/../core/auth.php';
+require_once __DIR__ . '/../services/activity_log.php';
 
-require_once '../config/Database.php';
-require_once '../models/PartOrder.php';
-require_once '../includes/online_payment.php';
+require_once __DIR__ . '/../config/Database.php';
+require_once __DIR__ . '/../models/PartOrder.php';
+require_once __DIR__ . '/../services/online_payment.php';
 
-requirePermission('online_orders.manage', '../views/login.php');
+requirePermission('online_orders.manage', '../views/auth/login.php');
 
 if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
     $db = (new Database())->getConnection();
@@ -39,7 +39,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
                 : "Failed to update order status. Please check stock, invoice, payment, or GCash verification status.";
         }
 
-        header("Location: ../views/online_orders.php");
+        header("Location: ../views/staff/online_orders.php");
         exit;
     }
 
@@ -55,11 +55,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
                 : "Failed to update GCash verification. Make sure this is an active GCash payment order with a valid reference and amount.";
         }
 
-        header("Location: ../views/online_orders.php");
+        header("Location: ../views/staff/online_orders.php");
         exit;
     }
 }
 
-header("Location: ../views/online_orders.php");
+header("Location: ../views/staff/online_orders.php");
 exit;
 ?>

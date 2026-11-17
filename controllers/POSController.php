@@ -1,12 +1,12 @@
 <?php
-require_once __DIR__ . '/../includes/auth.php';
+require_once __DIR__ . '/../core/auth.php';
 
 require_once '../config/Database.php';
 require_once '../models/POS.php';
-require_once '../includes/activity_log.php';
-require_once __DIR__ . '/../includes/done_popup.php';
+require_once __DIR__ . '/../services/activity_log.php';
+require_once __DIR__ . '/../views/components/done_popup.php';
 
-requirePermission('pos.use', '../views/login.php');
+requirePermission('pos.use', '../views/auth/login.php');
 
 $database = new Database();
 $db = $database->getConnection();
@@ -117,7 +117,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action']) && $_POST['
                 'title' => 'Sale complete',
                 'detail' => $receiptNo . ' · ' . cpDonePeso($result['total_amount']) . ' · ' . $payment_method,
                 'note' => 'The parts were deducted from stock. Give the customer the receipt.',
-                'primary' => ['label' => 'View receipt', 'href' => 'print_pos_receipt.php?pos_id=' . $result['pos_id'],
+                'primary' => ['label' => 'View receipt', 'href' => '../print/print_pos_receipt.php?pos_id=' . $result['pos_id'],
                               'doc' => ['kind' => 'Sales receipt', 'ref' => $receiptNo]],
             ]);
         } else {
@@ -128,7 +128,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action']) && $_POST['
         $_SESSION['error_message'] = userErrorMessage($e);
     }
 
-    header("Location: ../views/pos.php");
+    header("Location: ../views/staff/pos.php");
     exit;
 }
 
@@ -150,10 +150,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && ($_POST['action'] ?? '') === 'void'
         }
     }
 
-    header("Location: ../views/pos.php");
+    header("Location: ../views/staff/pos.php");
     exit;
 }
 
-header("Location: ../views/pos.php");
+header("Location: ../views/staff/pos.php");
 exit;
 ?>

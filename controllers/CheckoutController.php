@@ -1,21 +1,21 @@
 <?php
-require_once __DIR__ . '/../includes/auth.php';
+require_once __DIR__ . '/../core/auth.php';
 
 require_once '../config/Database.php';
-require_once '../includes/online_payment.php';
-require_once __DIR__ . '/../includes/cart_store.php';
-require_once __DIR__ . '/../includes/done_popup.php';
+require_once __DIR__ . '/../services/online_payment.php';
+require_once __DIR__ . '/../services/cart_store.php';
+require_once __DIR__ . '/../views/components/done_popup.php';
 
-requirePermission('shop.purchase', '../views/login.php');
+requirePermission('shop.purchase', '../views/auth/login.php');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    header("Location: ../views/customer_cart.php");
+    header("Location: ../views/customer/customer_cart.php");
     exit;
 }
 
 if (empty($_SESSION['cart']) || !is_array($_SESSION['cart'])) {
     $_SESSION['error_message'] = "Your cart is empty.";
-    header("Location: ../views/customer_cart.php");
+    header("Location: ../views/customer/customer_cart.php");
     exit;
 }
 
@@ -251,7 +251,7 @@ try {
             exit;
         } catch (Exception $e) {
             $_SESSION['error_message'] = "Your reservation was saved, but we could not open the GCash payment page: " . $e->getMessage() . " Use the Pay with GCash button on your order to try again.";
-            header("Location: ../views/dashboard_customer.php#myOrdersSection");
+            header("Location: ../views/customer/dashboard_customer.php#myOrdersSection");
             exit;
         }
     }
@@ -262,7 +262,7 @@ try {
         'note' => 'Please wait for the shop to confirm your order.',
         'primary' => ['label' => 'View my orders', 'href' => 'dashboard_customer.php#orderStatusSection'],
     ]);
-    header("Location: ../views/dashboard_customer.php");
+    header("Location: ../views/customer/dashboard_customer.php");
     exit;
 
 } catch (Exception $e) {
@@ -271,7 +271,7 @@ try {
     }
 
     $_SESSION['error_message'] = userErrorMessage($e);
-    header("Location: ../views/customer_cart.php");
+    header("Location: ../views/customer/customer_cart.php");
     exit;
 }
 ?>

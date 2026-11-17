@@ -8,4 +8,4 @@ if (preg_match('#/index\.php$#i', $requestPath)) {
     exit;
 }
 
-require_once __DIR__ . '/views/landing.php';
+require_once __DIR__ . '/views/public/landing.php';

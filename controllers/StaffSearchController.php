@@ -2,11 +2,11 @@
 /*
     Quick search for the staff header (read-only).
     GET ?q=term  ->  JSON { groups: [ { label, items: [ { title, meta, href } ] } ] }
-    Each group is only searched when the logged-in role may open that page (includes/rbac.php).
+    Each group is only searched when the logged-in role may open that page (core/rbac.php).
     Results link to the list page with ?q=..., which fills that page's own search box.
 */
-require_once __DIR__ . '/../includes/auth.php';
-require_once '../config/Database.php';
+require_once __DIR__ . '/../core/auth.php';
+require_once __DIR__ . '/../config/Database.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');

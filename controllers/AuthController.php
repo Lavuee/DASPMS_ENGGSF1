@@ -1,10 +1,10 @@
 <?php
-require_once '../includes/auth.php';
-require_once '../includes/passwords.php';
-require_once '../includes/rate_limit.php';
-require_once '../includes/email_verification.php';
-require_once '../includes/password_reset.php';
-require_once '../includes/cart_store.php';
+require_once __DIR__ . '/../core/auth.php';
+require_once __DIR__ . '/../services/passwords.php';
+require_once __DIR__ . '/../services/rate_limit.php';
+require_once __DIR__ . '/../services/email_verification.php';
+require_once __DIR__ . '/../services/password_reset.php';
+require_once __DIR__ . '/../services/cart_store.php';
 
 // Login throttling: per account+IP, and a looser per-IP limit.
 const LOGIN_MAX_ATTEMPTS = 3; // SRS UC01: lock the account after 3 failed attempts
@@ -242,7 +242,7 @@ function handleRegister(PDO $db) {
     }
 
     if (!preg_match('/^09\d{9}$/', $phone)) {
-        // Shown under the phone field on the sign up form (views/login.php), not only as the banner
+        // Shown under the phone field on the sign up form (views/auth/login.php), not only as the banner
         $_SESSION['register_field_errors'] = ['phone' => "Incorrect contact number. Use 11 digits starting with 09."];
         throw new Exception("Incorrect contact number. Use 11 digits starting with 09.");
     }
@@ -299,24 +299,24 @@ function handleRegister(PDO $db) {
     $_SESSION['verify_owner'] = $email; // the person who just signed up
 
     if (sendVerificationEmail($email, $first_name, $verification)) {
-        redirectTo("../views/verify_code.php", 'success_message', "Account created! We emailed a 6-digit code to $email. Enter it below, or click the link in the email.");
+        redirectTo("../views/auth/verify_code.php", 'success_message', "Account created! We emailed a 6-digit code to $email. Enter it below, or click the link in the email.");
     }
 
-    redirectTo("../views/verify_code.php", 'error_message', "Account created, but we could not send the verification email. Please use \"Send a new code\" below.");
+    redirectTo("../views/auth/verify_code.php", 'error_message', "Account created, but we could not send the verification email. Please use \"Send a new code\" below.");
 }
 
 function handleResendVerification(PDO $db) {
     $email = strtolower(cleanInput($_POST['email'] ?? ''));
 
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-        redirectTo("../views/resend_verification.php", 'error_message', "Please enter a valid email address.");
+        redirectTo("../views/auth/resend_verification.php", 'error_message', "Please enter a valid email address.");
     }
 
     // Already verified (e.g. with the link in another tab): say so plainly. Only for the person who
     // signed up or logged in with this email, so nobody can use it to test other addresses.
     if ($email === ($_SESSION['verify_owner'] ?? '') && emailIsVerified($db, $email)) {
         unset($_SESSION['verify_email']);
-        redirectTo("../views/login.php", 'success_message', "Your email is already verified. You can log in now.");
+        redirectTo("../views/auth/login.php", 'success_message', "Your email is already verified. You can log in now.");
     }
 
     $_SESSION['verify_email'] = $email;
@@ -324,23 +324,23 @@ function handleResendVerification(PDO $db) {
     // 60-second cooldown between requests (the page also counts it down)
     $lastResend = intval($_SESSION['resend_at'] ?? 0);
     if ($lastResend > 0 && time() - $lastResend < RESEND_COOLDOWN_SECONDS) {
-        redirectTo("../views/verify_code.php", 'error_message', "Please wait a minute before asking for another code.");
+        redirectTo("../views/auth/verify_code.php", 'error_message', "Please wait a minute before asking for another code.");
     }
 
     if (!allowEmailAction($db, 'resend', $email, RESEND_IP_MAX_ATTEMPTS)) {
-        redirectTo("../views/verify_code.php", 'error_message', "Too many codes requested. Please wait a few minutes and try again.");
+        redirectTo("../views/auth/verify_code.php", 'error_message', "Too many codes requested. Please wait a few minutes and try again.");
     }
 
     $result = resendVerificationEmail($db, $email);
 
     if ($result === 'send_failed') {
         logMailFailure("Resend verification code to $email failed");
-        redirectTo("../views/verify_code.php", 'error_message', "We could not send the email right now. Please try again.");
+        redirectTo("../views/auth/verify_code.php", 'error_message', "We could not send the email right now. Please try again.");
     }
 
     // 'sent' or 'no_account': the same neutral message, so nobody can test which emails have accounts
     $_SESSION['resend_at'] = time();
-    redirectTo("../views/verify_code.php", 'success_message', "If that email belongs to an unverified account, a new code and link have been sent. Codes from earlier emails no longer work.");
+    redirectTo("../views/auth/verify_code.php", 'success_message', "If that email belongs to an unverified account, a new code and link have been sent. Codes from earlier emails no longer work.");
 }
 
 function handleVerifyCode(PDO $db) {
@@ -351,13 +351,13 @@ function handleVerifyCode(PDO $db) {
     $code = preg_replace('/\D/', '', (string)($_POST['code'] ?? ''));
 
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-        redirectTo("../views/resend_verification.php", 'error_message', "Your session ended. Enter your email to get a new code.");
+        redirectTo("../views/auth/resend_verification.php", 'error_message', "Your session ended. Enter your email to get a new code.");
     }
 
     $_SESSION['verify_email'] = $email;
 
     if (strlen($code) !== 6) {
-        redirectTo("../views/verify_code.php", 'error_message', "Please enter the 6-digit code from the email.");
+        redirectTo("../views/auth/verify_code.php", 'error_message', "Please enter the 6-digit code from the email.");
     }
 
     // Per address and per IP, so the 1,000,000 possible codes cannot be guessed.
@@ -366,27 +366,27 @@ function handleVerifyCode(PDO $db) {
 
     foreach ($keys as $i => $key) {
         if (isRateLimited($db, $key, $limits[$i][0], $limits[$i][1])) {
-            redirectTo("../views/verify_code.php", 'error_message', "Too many incorrect codes. Please wait 15 minutes and try again.");
+            redirectTo("../views/auth/verify_code.php", 'error_message', "Too many incorrect codes. Please wait 15 minutes and try again.");
         }
     }
 
     if (verifyEmailCode($db, $email, $code)) {
         clearRateLimit($db, $keys[0]);
         unset($_SESSION['verify_email']);
-        redirectTo("../views/login.php", 'success_message', "Your email has been verified! You can now log in.");
+        redirectTo("../views/auth/login.php", 'success_message', "Your email has been verified! You can now log in.");
     }
 
     // The code no longer works because the account was already verified (e.g. with the link)
     if ($email === ($_SESSION['verify_owner'] ?? '') && emailIsVerified($db, $email)) {
         unset($_SESSION['verify_email']);
-        redirectTo("../views/login.php", 'success_message', "Your email is already verified. You can log in now.");
+        redirectTo("../views/auth/login.php", 'success_message', "Your email is already verified. You can log in now.");
     }
 
     foreach ($keys as $i => $key) {
         recordRateLimitAttempt($db, $key, $limits[$i][0], $limits[$i][1], VERIFY_CODE_WINDOW_SECONDS);
     }
 
-    redirectTo("../views/verify_code.php", 'error_message', "That code is incorrect or has expired. Check the latest email, or send a new code.");
+    redirectTo("../views/auth/verify_code.php", 'error_message', "That code is incorrect or has expired. Check the latest email, or send a new code.");
 }
 
 function emailIsVerified(PDO $db, $email) {
@@ -399,25 +399,25 @@ function handleConfirmEmail(PDO $db) {
     $token = cleanInput($_POST['token'] ?? '');
 
     if (verifyEmailToken($db, $token)) {
-        redirectTo("../views/login.php", 'success_message', "Your email has been verified! You can now log in.");
+        redirectTo("../views/auth/login.php", 'success_message', "Your email has been verified! You can now log in.");
     }
 
     $_SESSION['show_resend_verification'] = true;
-    redirectTo("../views/login.php", 'error_message', "This verification link is invalid or has expired. Please request a new one.");
+    redirectTo("../views/auth/login.php", 'error_message', "This verification link is invalid or has expired. Please request a new one.");
 }
 
 function handleRequestPasswordReset(PDO $db) {
     $email = strtolower(cleanInput($_POST['email'] ?? ''));
 
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-        redirectTo("../views/forgot_password.php", 'error_message', "Please enter a valid email address.");
+        redirectTo("../views/auth/forgot_password.php", 'error_message', "Please enter a valid email address.");
     }
 
     if (allowEmailAction($db, 'reset', $email)) {
         requestPasswordReset($db, $email);
     }
 
-    redirectTo("../views/login.php", 'success_message', "If an account exists for that email, a password reset link has been sent. The link expires in " . PASSWORD_RESET_TTL_MINUTES . " minutes.");
+    redirectTo("../views/auth/login.php", 'success_message', "If an account exists for that email, a password reset link has been sent. The link expires in " . PASSWORD_RESET_TTL_MINUTES . " minutes.");
 }
 
 function handleResetPassword(PDO $db) {
@@ -432,7 +432,7 @@ function handleResetPassword(PDO $db) {
 
         completePasswordReset($db, $token, $password);
     } catch (Exception $e) {
-        redirectTo("../views/reset_password.php?token=" . urlencode($token), 'error_message', $e->getMessage());
+        redirectTo("../views/auth/reset_password.php?token=" . urlencode($token), 'error_message', $e->getMessage());
     }
 
     // Any session in this browser belongs to the old credentials.
@@ -441,7 +441,7 @@ function handleResetPassword(PDO $db) {
         unset($_SESSION['error_message']);
     }
 
-    redirectTo("../views/login.php", 'success_message', "Your password has been reset. Please log in with your new password.");
+    redirectTo("../views/auth/login.php", 'success_message', "Your password has been reset. Please log in with your new password.");
 }
 
 /* =========================
@@ -463,7 +463,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
             case 'logout':
                 logoutUser();
                 session_start();
-                redirectTo("../views/login.php", 'success_message', "You have been logged out.");
+                redirectTo("../views/auth/login.php", 'success_message', "You have been logged out.");
                 break;
             case 'resend_verification':
                 handleResendVerification($db);
@@ -495,17 +495,17 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
                 'phone' => mb_substr(cleanInput($_POST['phone'] ?? ''), 0, 11),
             ];
             $message = $e instanceof PDOException ? "Registration failed. Please try again." : "Registration failed: " . $e->getMessage();
-            redirectTo("../views/register.php", 'error_message', $message);
+            redirectTo("../views/auth/register.php", 'error_message', $message);
         }
 
         if ($e instanceof PDOException) {
             error_log("DASPMS AUTH ERROR: " . $e->getMessage());
-            redirectTo("../views/login.php", 'error_message', "Something went wrong. Please try again.");
+            redirectTo("../views/auth/login.php", 'error_message', "Something went wrong. Please try again.");
         }
 
-        redirectTo("../views/login.php", 'error_message', $e->getMessage());
+        redirectTo("../views/auth/login.php", 'error_message', $e->getMessage());
     }
 }
 
-header("Location: ../views/login.php");
+header("Location: ../views/auth/login.php");
 exit;

@@ -1,12 +1,12 @@
 <?php
-require_once __DIR__ . '/../includes/auth.php';
+require_once __DIR__ . '/../core/auth.php';
 
 require_once '../config/Database.php';
 require_once '../models/ServiceRequest.php';
-require_once '../includes/business_rules.php';
-require_once __DIR__ . '/../includes/done_popup.php';
+require_once __DIR__ . '/../services/business_rules.php';
+require_once __DIR__ . '/../views/components/done_popup.php';
 
-requireAnyPermission(['service_requests.submit', 'service_requests.review'], '../views/login.php');
+requireAnyPermission(['service_requests.submit', 'service_requests.review'], '../views/auth/login.php');
 
 $db = (new Database())->getConnection();
 $serviceRequest = new ServiceRequest($db);
@@ -18,12 +18,12 @@ $isCustomer = can('service_requests.submit');
 $canReviewRequests = can('service_requests.review');
 
 function redirectCustomerServiceRequests() {
-    header("Location: ../views/customer_service_requests.php");
+    header("Location: ../views/customer/customer_service_requests.php");
     exit;
 }
 
 function redirectServiceRequests($status = 'Pending') {
-    header("Location: ../views/service_requests.php?status=" . urlencode($status));
+    header("Location: ../views/staff/service_requests.php?status=" . urlencode($status));
     exit;
 }
 

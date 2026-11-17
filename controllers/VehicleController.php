@@ -1,11 +1,11 @@
 <?php
-require_once __DIR__ . '/../includes/auth.php';
-require_once __DIR__ . '/../includes/activity_log.php';
+require_once __DIR__ . '/../core/auth.php';
+require_once __DIR__ . '/../services/activity_log.php';
 
-require_once '../config/Database.php';
-require_once '../models/Vehicle.php';
+require_once __DIR__ . '/../config/Database.php';
+require_once __DIR__ . '/../models/Vehicle.php';
 
-requireAnyPermission(['vehicles.manage', 'vehicles.own'], '../views/login.php');
+requireAnyPermission(['vehicles.manage', 'vehicles.own'], '../views/auth/login.php');
 
 $db = (new Database())->getConnection();
 $vehicle = new Vehicle($db);
@@ -20,7 +20,7 @@ function cleanInput($value) {
 }
 
 function redirectToVehicles($statusFilter = null) {
-    $url = "../views/vehicles.php";
+    $url = "../views/staff/vehicles.php";
 
     if ($statusFilter !== null && $statusFilter !== '') {
         $url .= "?status=" . urlencode($statusFilter);
@@ -31,7 +31,7 @@ function redirectToVehicles($statusFilter = null) {
 }
 
 function redirectToCustomerDashboard() {
-    header("Location: ../views/dashboard_customer.php#myVehiclesSection");
+    header("Location: ../views/customer/dashboard_customer.php#myVehiclesSection");
     exit;
 }
 

@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/../includes/business_rules.php';
+require_once __DIR__ . '/../services/business_rules.php';
 
 class Billing {
     private $conn;

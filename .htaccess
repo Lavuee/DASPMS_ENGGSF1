@@ -15,3 +15,19 @@ Options -Indexes
 # Reject extra path segments after a script (e.g. /views/login.php/../../x), so a
 # request URL always maps to exactly one real file.
 AcceptPathInfo Off
+
+# Pages were regrouped by area (views/auth, views/staff, views/customer, views/print, views/public).
+# Send old URLs (bookmarks, links in emails already sent) to the new location; the query string is kept.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{REQUEST_URI} ^(.*/)views/(login|register|forgot_password|reset_password|verify|verify_code|resend_verification)\.php$
+    RewriteRule ^ %1views/auth/%2.php [R=301,L]
+    RewriteCond %{REQUEST_URI} ^(.*/)views/(dashboard_owner|dashboard_cashier|dashboard_mechanic|activity_log|billing|create_job_order|create_transaction|customers|inventory|inventory_view|invoice_history|job_orders|online_orders|pos|reports|services|service_requests|suppliers|users|vehicles)\.php$
+    RewriteRule ^ %1views/staff/%2.php [R=301,L]
+    RewriteCond %{REQUEST_URI} ^(.*/)views/(dashboard_customer|customer_[a-z_]+)\.php$
+    RewriteRule ^ %1views/customer/%2.php [R=301,L]
+    RewriteCond %{REQUEST_URI} ^(.*/)views/(print_invoice|print_pos_receipt)\.php$
+    RewriteRule ^ %1views/print/%2.php [R=301,L]
+    RewriteCond %{REQUEST_URI} ^(.*/)public_pages/(.*)$
+    RewriteRule ^ %1views/public/%2 [R=301,L]
+</IfModule>

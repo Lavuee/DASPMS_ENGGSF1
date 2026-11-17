@@ -6,7 +6,7 @@
       not found: { found: false, reason: "invalid" | "none" }
     Staff only, same guard as StaffSearchController.php.
 */
-require_once __DIR__ . '/../includes/auth.php';
+require_once __DIR__ . '/../core/auth.php';
 require_once '../config/Database.php';
 
 header('Content-Type: application/json; charset=utf-8');

@@ -1,9 +1,9 @@
 <?php
-require_once __DIR__ . '/../controllers/RestockAlert.php';
+require_once __DIR__ . '/../services/RestockAlert.php';
 require_once __DIR__ . '/Billing.php';
 require_once __DIR__ . '/PaymentTransaction.php';
-require_once __DIR__ . '/../includes/business_rules.php';
-require_once __DIR__ . '/../includes/activity_log.php';
+require_once __DIR__ . '/../services/business_rules.php';
+require_once __DIR__ . '/../services/activity_log.php';
 
 class PartOrder {
     private $conn;

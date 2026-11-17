@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/../controllers/RestockAlert.php';
+require_once __DIR__ . '/../services/RestockAlert.php';
 
 class JobOrder {
     private $conn;

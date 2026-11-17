@@ -1,15 +1,15 @@
 <?php
-require_once __DIR__ . '/../includes/auth.php';
-require_once __DIR__ . '/../includes/activity_log.php';
+require_once __DIR__ . '/../core/auth.php';
+require_once __DIR__ . '/../services/activity_log.php';
 
 require_once '../config/Database.php';
 require_once '../models/Billing.php';
-require_once __DIR__ . '/../includes/done_popup.php';
+require_once __DIR__ . '/../views/components/done_popup.php';
 
-requirePermission('billing.manage', '../views/login.php');
+requirePermission('billing.manage', '../views/auth/login.php');
 
 if ($_SERVER["REQUEST_METHOD"] !== "POST" || !isset($_POST['action'])) {
-    header("Location: ../views/billing.php");
+    header("Location: ../views/staff/billing.php");
     exit;
 }
 
@@ -77,7 +77,7 @@ try {
                 'title' => 'Payment recorded',
                 'detail' => $inv['invoice_number'] . ' · ' . cpDonePeso($amount) . ' · ' . $method,
                 'note' => $balanceLeft > 0 ? 'Remaining balance: ' . cpDonePeso($balanceLeft) . '.' : 'This invoice is now fully paid.',
-                'primary' => ['label' => 'View receipt', 'href' => 'print_invoice.php?invoice_id=' . $invoice_id,
+                'primary' => ['label' => 'View receipt', 'href' => '../print/print_invoice.php?invoice_id=' . $invoice_id,
                               'doc' => ['kind' => 'Invoice', 'ref' => $inv['invoice_number']]],
             ]);
         } else {
@@ -90,6 +90,6 @@ try {
     $_SESSION['error_message'] = userErrorMessage($e);
 }
 
-header("Location: ../views/billing.php");
+header("Location: ../views/staff/billing.php");
 exit;
 ?>
