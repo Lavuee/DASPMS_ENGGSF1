@@ -265,7 +265,7 @@ $selectedTopic = in_array($contactOld['topic'] ?? '', $topics, true) ? $contactO
         }
 
         .contact-input:focus {
-            box-shadow: 0 0 0 3px rgba(94, 107, 52, 0.2);
+            box-shadow: 0 0 0 3px rgba(184, 68, 26, 0.2);
         }
 
         textarea.contact-input {
@@ -318,13 +318,19 @@ $selectedTopic = in_array($contactOld['topic'] ?? '', $topics, true) ? $contactO
         .contact-submit {
             width: 100%;
             min-height: 48px;
-            background: var(--ink);
-            border: 1px solid var(--ink);
+            background: var(--accent);
+            border: 1px solid var(--accent);
             color: var(--sheet);
+            transition: background 0.2s ease, border-color 0.2s ease;
             font-size: 0.8rem;
             font-weight: 700;
             letter-spacing: 0.12em;
             text-transform: uppercase;
+        }
+
+        .contact-submit:hover {
+            background: var(--accent-dark);
+            border-color: var(--accent-dark);
         }
 
         .contact-submit:disabled {

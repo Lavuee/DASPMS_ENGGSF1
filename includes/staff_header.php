@@ -235,7 +235,7 @@ $spAssetBase = __DIR__ . '/../assets';
             </div>
 
             <?php if (can('pos.use')): ?>
-                <a href="pos.php" class="cp-btn cp-btn-dark sp-new-sale">+ New sale</a>
+                <a href="pos.php" class="cp-btn cp-btn-olive sp-new-sale">+ New sale</a>
             <?php endif; ?>
 
             <div class="cp-user" data-cp-user>

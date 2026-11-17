@@ -110,12 +110,13 @@ function partImagePath($image)
                                     </form>
                                 </div>
 
-                                <form action="../controllers/CartController.php" method="POST" class="d-flex align-items-center gap-2">
+                                <?php // Quantity: ▲ / ▼ inside the box save the change by themselves (no Update button) ?>
+                                <form action="../controllers/CartController.php" method="POST" class="d-flex align-items-center gap-2" data-cart-qty>
                                     <?= csrfField() ?>
                                     <input type="hidden" name="action" value="update">
                                     <input type="hidden" name="part_id" value="<?php echo intval($part_id); ?>">
 
-                                    <div class="cp-stepper">
+                                    <div class="cp-stepper cp-qty-box">
                                         <label class="visually-hidden" for="qty<?php echo intval($part_id); ?>">Quantity</label>
                                         <input
                                             type="number"
@@ -127,8 +128,12 @@ function partImagePath($image)
                                             inputmode="numeric"
                                             required
                                         >
+                                        <span class="cp-qty-arrows">
+                                            <button type="button" data-qty-step="1" aria-label="Increase quantity"<?php echo intval($item['qty']) >= intval($item['stock']) ? ' disabled' : ''; ?>>&#9650;</button>
+                                            <button type="button" data-qty-step="-1" aria-label="Decrease quantity"<?php echo intval($item['qty']) <= 1 ? ' disabled' : ''; ?>>&#9660;</button>
+                                        </span>
                                     </div>
-                                    <button type="submit" class="cp-link">Update</button>
+                                    <noscript><button type="submit" class="cp-link">Update</button></noscript>
                                 </form>
 
                                 <div class="text-end">
@@ -253,7 +258,7 @@ function partImagePath($image)
                     <strong id="selectedTotalDisplay">₱0.00</strong>
                 </div>
 
-                <button type="submit" class="cp-btn cp-btn-dark cp-btn-block" id="reserveBtn" form="reserveForm" disabled>
+                <button type="submit" class="cp-btn cp-btn-olive cp-btn-block" id="reserveBtn" form="reserveForm" disabled>
                     Reserve selected items
                 </button>
 
@@ -283,6 +288,65 @@ function partImagePath($image)
 </main>
 
 <script>
+// Cart quantity: ▲ / ▼ change it by 1 (1 to stock) and save after a short pause, so fast clicks send one request.
+// Typing a number saves on change / Enter. CartController still checks the stock on the server.
+document.querySelectorAll('form[data-cart-qty]').forEach(function (form) {
+    const input = form.querySelector('input[name="quantity"]');
+    const up = form.querySelector('[data-qty-step="1"]');
+    const down = form.querySelector('[data-qty-step="-1"]');
+    const max = parseInt(input.max, 10) || 1;
+    const start = input.value;
+    let timer = null;
+
+    function sync() {
+        const value = parseInt(input.value, 10) || 1;
+        up.disabled = value >= max;
+        down.disabled = value <= 1;
+    }
+
+    function save(delay) {
+        clearTimeout(timer);
+        timer = setTimeout(function () {
+            if (input.value !== start) form.submit();
+        }, delay);
+    }
+
+    function clampTyped() {
+        let value = parseInt(input.value, 10);
+        if (!value || value < 1) value = 1;
+        if (value > max) {
+            value = max;
+            cpFieldError(input, 'Only ' + max + ' in stock.');
+        }
+        input.value = value;
+        sync();
+    }
+
+    form.querySelectorAll('[data-qty-step]').forEach(function (button) {
+        button.addEventListener('click', function () {
+            const next = (parseInt(input.value, 10) || 1) + parseInt(button.dataset.qtyStep, 10);
+            input.value = Math.min(max, Math.max(1, next));
+            sync();
+            save(400);
+        });
+    });
+
+    input.addEventListener('change', function () {
+        const typed = parseInt(input.value, 10);
+        clampTyped();
+        save(typed > max ? 1200 : 0); // leave the "Only N in stock." note up for a moment
+    });
+
+    input.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            input.blur(); // fires change, which saves
+        }
+    });
+
+    sync();
+});
+
 const selectAllItems = document.getElementById('selectAllItems');
 const itemChecks = document.querySelectorAll('.cart-check');
 const selectedItemCount = document.getElementById('selectedItemCount');

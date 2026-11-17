@@ -269,6 +269,24 @@ function e($value)
             padding: 1.5rem 1.25rem 1rem;
         }
 
+        /* thin burnt orange line marks the year that is open */
+        .grew-item::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: -1px;
+            height: 3px;
+            background: var(--accent-bright);
+            transform: scaleX(0);
+            transform-origin: left center;
+            transition: transform 0.35s ease;
+        }
+
+        .grew-item.is-open::before {
+            transform: scaleX(1);
+        }
+
         .grew-head {
             display: block;
             width: 100%;

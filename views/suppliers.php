@@ -7,9 +7,21 @@ require_once '../config/Database.php';
 require_once '../includes/staff_ui.php';
 $db = (new Database())->getConnection();
 
-// Fetch active suppliers
-$stmt = $db->query("SELECT * FROM supplier WHERE is_active = 1 ORDER BY supplier_name ASC");
+// Active or archived suppliers (?view=archived), with how many active parts use each one
+$supplierView = ($_GET['view'] ?? '') === 'archived' ? 'archived' : 'active';
+$stmt = $db->prepare("
+    SELECT s.*, (SELECT COUNT(*) FROM part p WHERE p.supplier_id = s.supplier_id AND p.is_active = 1) AS part_count
+    FROM supplier s
+    WHERE s.is_active = ?
+    ORDER BY s.supplier_name ASC
+");
+$stmt->execute([$supplierView === 'archived' ? 0 : 1]);
 $suppliers = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+$supplierCounts = ['active' => 0, 'archived' => 0];
+foreach ($db->query("SELECT is_active, COUNT(*) AS n FROM supplier GROUP BY is_active") as $row) {
+    $supplierCounts[intval($row['is_active']) === 1 ? 'active' : 'archived'] = intval($row['n']);
+}
 
 // Fields shared by the New supplier and Edit supplier popups
 function supplierFormFields($s, $id) {
@@ -66,11 +78,17 @@ $supplierDialogs = '';
     <main class="main-content sp-page" id="spMain">
 
         <?php
-        $pageActions = '<button type="button" class="cp-btn cp-btn-dark" data-sp-open="#addSupplierDialog">+ Add supplier</button>';
+        // Same as Parts Inventory: one button switches between the active and archived lists
+        $pageActions = $supplierView === 'archived'
+            ? '<a href="suppliers.php" class="cp-btn cp-btn-line">← Active suppliers (' . $supplierCounts['active'] . ')</a>'
+            : '<a href="suppliers.php?view=archived" class="cp-btn cp-btn-line">Archived (' . $supplierCounts['archived'] . ')</a>'
+              . '<button type="button" class="cp-btn cp-btn-olive" data-sp-open="#addSupplierDialog">+ Add supplier</button>';
         spPageHead(
             spPortalLabel() . ' · Stock',
-            'Suppliers',
-            "Restock alert emails go to the supplier's email address."
+            $supplierView === 'archived' ? 'Archived Suppliers' : 'Suppliers',
+            $supplierView === 'archived'
+                ? 'Suppliers taken out of the active list. Restore one to use it again for restock emails.'
+                : "Restock alert emails go to the supplier's email address."
         );
         cpFlash();
         ?>
@@ -83,6 +101,7 @@ $supplierDialogs = '';
                 </div>
                 <div class="sp-toolbar-actions"><?= $pageActions ?></div>
             </div>
+
             <p class="sp-showing" data-sp-showing aria-live="polite" style="margin-top: 16px">Showing <?= count($suppliers) ?> of <?= count($suppliers) ?></p>
         </div>
 
@@ -110,9 +129,21 @@ $supplierDialogs = '';
                         <td data-label="Email"><a href="mailto:<?= cpEscape($s['email']) ?>" class="sp-mono sp-mail"><?= cpEscape($s['email']) ?></a></td>
                         <td data-label="Phone" class="sp-nowrap"><?= cpEscape($s['phone'] ?: '—') ?></td>
                         <td class="cp-num">
-                            <button type="button" class="cp-btn cp-btn-line cp-btn-sm" data-sp-open="#supplierEdit<?= $supplierId ?>">Edit</button>
+                            <?php if ($supplierView === 'archived'): ?>
+                                <form action="../controllers/SupplierController.php" method="POST" class="m-0"
+                                      data-cp-confirm="<?= cpEscape($s['supplier_name']) ?> goes back to the Active list and to the supplier dropdowns.<?= intval($s['part_count']) > 0 ? ' Its ' . intval($s['part_count']) . ' part' . (intval($s['part_count']) === 1 ? '' : 's') . ' will send restock emails again.' : '' ?>"
+                                      data-cp-confirm-title="Restore this supplier?" data-cp-confirm-yes="Restore" data-cp-confirm-no="Go back" data-cp-confirm-tone="dark">
+                                    <?= csrfField() ?>
+                                    <input type="hidden" name="action" value="restore">
+                                    <input type="hidden" name="supplier_id" value="<?= $supplierId ?>">
+                                    <button type="submit" class="cp-btn cp-btn-line cp-btn-sm">Restore</button>
+                                </form>
+                            <?php else: ?>
+                                <button type="button" class="cp-btn cp-btn-line cp-btn-sm" data-sp-open="#supplierEdit<?= $supplierId ?>">Edit</button>
+                            <?php endif; ?>
                         </td>
                     </tr>
+                    <?php if ($supplierView === 'archived') continue; // no edit popup for archived suppliers ?>
 
                     <?php ob_start(); ?>
                     <div class="sp-dialog" id="supplierEdit<?= $supplierId ?>" role="dialog" aria-modal="true" aria-labelledby="supplierEditTitle<?= $supplierId ?>" hidden>
@@ -143,7 +174,7 @@ $supplierDialogs = '';
                         </div>
                     </div>
                     <form action="../controllers/SupplierController.php" method="POST" id="supplierArchive<?= $supplierId ?>" hidden
-                          data-cp-confirm="The supplier is removed from the list and from the supplier dropdowns. Past records keep their name."
+                          data-cp-confirm="<?= intval($s['part_count']) > 0 ? cpEscape(intval($s['part_count']) . ' part' . (intval($s['part_count']) === 1 ? ' uses' : 's use') . ' this supplier. They stop sending restock emails until you restore it or pick another supplier. ') : '' ?>The supplier moves to the Archived list. Past records keep their name. You can restore it anytime."
                           data-cp-confirm-title="Archive this supplier?" data-cp-confirm-yes="Archive" data-cp-confirm-no="Go back">
                         <?= csrfField() ?>
                         <input type="hidden" name="action" value="archive">
@@ -156,7 +187,7 @@ $supplierDialogs = '';
                     <td colspan="5">No suppliers match your search.</td>
                 </tr>
                 <?php if (empty($suppliers)): ?>
-                    <tr class="sp-empty-row"><td colspan="5">No suppliers yet. Add one so low-stock emails have somewhere to go.</td></tr>
+                    <tr class="sp-empty-row"><td colspan="5"><?= $supplierView === 'archived' ? 'No archived suppliers.' : 'No suppliers yet. Add one so low-stock emails have somewhere to go.' ?></td></tr>
                 <?php endif; ?>
             </tbody>
         </table>

@@ -15,6 +15,10 @@ const LOGIN_LOCK_SECONDS = 900;
 // Email-sending actions (reset/resend/register) per IP and per address.
 const EMAIL_ACTION_MAX_ATTEMPTS = 5;
 const EMAIL_ACTION_WINDOW_SECONDS = 3600;
+// "Send a new code": per-IP limit is higher so testing many accounts on one computer works (per email stays 5)
+const RESEND_IP_MAX_ATTEMPTS = 20;
+// Seconds between two "Send a new code" requests in the same session
+const RESEND_COOLDOWN_SECONDS = 60;
 
 // Wrong verification codes allowed per address and per IP before a 15-minute lock.
 const VERIFY_CODE_MAX_ATTEMPTS = 5;
@@ -38,20 +42,29 @@ function redirectTo($path, $messageKey = null, $message = null) {
     Applies the per-IP and per-address limits for actions that send email.
     Returns false when the caller should stop (limit reached).
 */
-function allowEmailAction(PDO $db, $scope, $email) {
-    $keys = [rateLimitKey($scope . '_ip', clientIp()), rateLimitKey($scope . '_email', $email)];
+function allowEmailAction(PDO $db, $scope, $email, $ipMax = EMAIL_ACTION_MAX_ATTEMPTS) {
+    $limits = [
+        [rateLimitKey($scope . '_ip', clientIp()), $ipMax],
+        [rateLimitKey($scope . '_email', $email), EMAIL_ACTION_MAX_ATTEMPTS],
+    ];
 
-    foreach ($keys as $key) {
-        if (isRateLimited($db, $key, EMAIL_ACTION_MAX_ATTEMPTS, EMAIL_ACTION_WINDOW_SECONDS)) {
+    foreach ($limits as [$key, $max]) {
+        if (isRateLimited($db, $key, $max, EMAIL_ACTION_WINDOW_SECONDS)) {
             return false;
         }
     }
 
-    foreach ($keys as $key) {
-        recordRateLimitAttempt($db, $key, EMAIL_ACTION_MAX_ATTEMPTS, EMAIL_ACTION_WINDOW_SECONDS, EMAIL_ACTION_WINDOW_SECONDS);
+    foreach ($limits as [$key, $max]) {
+        recordRateLimitAttempt($db, $key, $max, EMAIL_ACTION_WINDOW_SECONDS, EMAIL_ACTION_WINDOW_SECONDS);
     }
 
     return true;
+}
+
+// Mail failures go to logs/mail_errors.log (the logs folder is blocked from the web by .htaccess)
+function logMailFailure($context) {
+    $line = '[' . date('Y-m-d H:i:s') . '] ' . $context . ' | ' . (function_exists('mailLastError') ? mailLastError() : '') . PHP_EOL;
+    @file_put_contents(__DIR__ . '/../logs/mail_errors.log', $line, FILE_APPEND | LOCK_EX);
 }
 
 function ensureCustomerProfile($db, $user) {
@@ -183,6 +196,7 @@ function handleLogin(PDO $db) {
     if (requiresEmailVerification($user)) {
         $_SESSION['show_resend_verification'] = true;
         $_SESSION['verify_email'] = $user['email'];
+        $_SESSION['verify_owner'] = strtolower($user['email']); // proved with the password
         throw new Exception("Your email is not verified yet. Please use the link or code we emailed you, or request a new one.");
     }
 
@@ -227,8 +241,10 @@ function handleRegister(PDO $db) {
         throw new Exception("Please enter a valid email address.");
     }
 
-    if (!preg_match('/^\d{11}$/', $phone)) {
-        throw new Exception("Phone number must be exactly 11 digits.");
+    if (!preg_match('/^09\d{9}$/', $phone)) {
+        // Shown under the phone field on the sign up form (views/login.php), not only as the banner
+        $_SESSION['register_field_errors'] = ['phone' => "Incorrect contact number. Use 11 digits starting with 09."];
+        throw new Exception("Incorrect contact number. Use 11 digits starting with 09.");
     }
 
     $policyError = passwordPolicyError($rawPassword);
@@ -280,6 +296,7 @@ function handleRegister(PDO $db) {
     $db->commit();
 
     $_SESSION['verify_email'] = $email;
+    $_SESSION['verify_owner'] = $email; // the person who just signed up
 
     if (sendVerificationEmail($email, $first_name, $verification)) {
         redirectTo("../views/verify_code.php", 'success_message', "Account created! We emailed a 6-digit code to $email. Enter it below, or click the link in the email.");
@@ -295,22 +312,52 @@ function handleResendVerification(PDO $db) {
         redirectTo("../views/resend_verification.php", 'error_message', "Please enter a valid email address.");
     }
 
-    if (allowEmailAction($db, 'resend', $email)) {
-        resendVerificationEmail($db, $email);
+    // Already verified (e.g. with the link in another tab): say so plainly. Only for the person who
+    // signed up or logged in with this email, so nobody can use it to test other addresses.
+    if ($email === ($_SESSION['verify_owner'] ?? '') && emailIsVerified($db, $email)) {
+        unset($_SESSION['verify_email']);
+        redirectTo("../views/login.php", 'success_message', "Your email is already verified. You can log in now.");
     }
 
     $_SESSION['verify_email'] = $email;
+
+    // 60-second cooldown between requests (the page also counts it down)
+    $lastResend = intval($_SESSION['resend_at'] ?? 0);
+    if ($lastResend > 0 && time() - $lastResend < RESEND_COOLDOWN_SECONDS) {
+        redirectTo("../views/verify_code.php", 'error_message', "Please wait a minute before asking for another code.");
+    }
+
+    if (!allowEmailAction($db, 'resend', $email, RESEND_IP_MAX_ATTEMPTS)) {
+        redirectTo("../views/verify_code.php", 'error_message', "Too many codes requested. Please wait a few minutes and try again.");
+    }
+
+    $result = resendVerificationEmail($db, $email);
+
+    if ($result === 'send_failed') {
+        logMailFailure("Resend verification code to $email failed");
+        redirectTo("../views/verify_code.php", 'error_message', "We could not send the email right now. Please try again.");
+    }
+
+    // 'sent' or 'no_account': the same neutral message, so nobody can test which emails have accounts
+    $_SESSION['resend_at'] = time();
     redirectTo("../views/verify_code.php", 'success_message', "If that email belongs to an unverified account, a new code and link have been sent. Codes from earlier emails no longer work.");
 }
 
 function handleVerifyCode(PDO $db) {
     $email = strtolower(cleanInput($_POST['email'] ?? ''));
+    if ($email === '') {
+        $email = strtolower((string)($_SESSION['verify_email'] ?? ''));
+    }
     $code = preg_replace('/\D/', '', (string)($_POST['code'] ?? ''));
+
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        redirectTo("../views/resend_verification.php", 'error_message', "Your session ended. Enter your email to get a new code.");
+    }
 
     $_SESSION['verify_email'] = $email;
 
-    if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($code) !== 6) {
-        redirectTo("../views/verify_code.php", 'error_message', "Please enter your email and the 6-digit code from the email.");
+    if (strlen($code) !== 6) {
+        redirectTo("../views/verify_code.php", 'error_message', "Please enter the 6-digit code from the email.");
     }
 
     // Per address and per IP, so the 1,000,000 possible codes cannot be guessed.
@@ -329,11 +376,23 @@ function handleVerifyCode(PDO $db) {
         redirectTo("../views/login.php", 'success_message', "Your email has been verified! You can now log in.");
     }
 
+    // The code no longer works because the account was already verified (e.g. with the link)
+    if ($email === ($_SESSION['verify_owner'] ?? '') && emailIsVerified($db, $email)) {
+        unset($_SESSION['verify_email']);
+        redirectTo("../views/login.php", 'success_message', "Your email is already verified. You can log in now.");
+    }
+
     foreach ($keys as $i => $key) {
         recordRateLimitAttempt($db, $key, $limits[$i][0], $limits[$i][1], VERIFY_CODE_WINDOW_SECONDS);
     }
 
     redirectTo("../views/verify_code.php", 'error_message', "That code is incorrect or has expired. Check the latest email, or send a new code.");
+}
+
+function emailIsVerified(PDO $db, $email) {
+    $stmt = $db->prepare("SELECT is_verified FROM user WHERE email = ? LIMIT 1");
+    $stmt->execute([$email]);
+    return intval($stmt->fetchColumn()) === 1;
 }
 
 function handleConfirmEmail(PDO $db) {
@@ -428,6 +487,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
         }
 
         if ($action === 'register') {
+            // Refill the sign up form (never the password) so only the wrong field needs fixing
+            $_SESSION['register_old'] = [
+                'first_name' => mb_substr(cleanInput($_POST['first_name'] ?? ''), 0, 20),
+                'last_name' => mb_substr(cleanInput($_POST['last_name'] ?? ''), 0, 20),
+                'email' => mb_substr(cleanInput($_POST['email'] ?? ''), 0, 255),
+                'phone' => mb_substr(cleanInput($_POST['phone'] ?? ''), 0, 11),
+            ];
             $message = $e instanceof PDOException ? "Registration failed. Please try again." : "Registration failed: " . $e->getMessage();
             redirectTo("../views/register.php", 'error_message', $message);
         }

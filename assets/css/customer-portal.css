@@ -19,16 +19,16 @@
     --cp-max: 1440px;
 
     /* Badge tones */
-    --cp-amber: #8a5a14;
-    --cp-amber-soft: #efe3cc;
-    --cp-blue: #3a5878;
-    --cp-blue-soft: #dbe1e6;
-    --cp-green: #3e6b47;
-    --cp-green-soft: #dce1d7;
-    --cp-gray: #5e5a51;
-    --cp-gray-soft: #e3ded3;
-    --cp-red: #a23b2c;
-    --cp-red-soft: #ebdad3;
+    --cp-amber: #7D5A12;
+    --cp-amber-soft: #EFE4C8;
+    --cp-blue: #33536F;
+    --cp-blue-soft: #DCE3E8;
+    --cp-green: #36633F;
+    --cp-green-soft: #DCE3D6;
+    --cp-gray: #5A554C;
+    --cp-gray-soft: #E6E0D3;
+    --cp-red: #9E2A3A;
+    --cp-red-soft: #F0D9DC;
 }
 
 /* ---------- 1. Base + type ---------- */
@@ -97,7 +97,7 @@ html.cp-locked {
 .cp-sheet button:focus-visible,
 .cp-modal button:focus-visible,
 .cp-confirm button:focus-visible {
-    outline: 2px solid var(--ink);
+    outline: 2px solid var(--accent);
     outline-offset: 3px;
 }
 
@@ -186,8 +186,8 @@ html.cp-locked {
     left: 0;
     right: 0;
     bottom: 0;
-    height: 1px;
-    background: var(--ink);
+    height: 2px;
+    background: var(--accent-bright); /* burnt orange line, grows on hover, stays on the active page */
     transform: scaleX(0);
     transform-origin: left center;
     transition: transform 0.25s ease;
@@ -262,7 +262,7 @@ html.cp-locked {
     padding: 0 5px;
     border: 2px solid var(--paper);
     border-radius: 999px;
-    background: var(--cp-red);
+    background: var(--accent); /* burnt orange: a full cart is not a warning */
     color: #fff;
     font-family: var(--cp-mono);
     font-size: 0.66rem;
@@ -369,7 +369,11 @@ html.cp-locked {
     cursor: pointer;
 }
 
-.cp-user-menu a:hover,
+.cp-user-menu a:hover {
+    background: var(--accent-soft); /* light burnt orange, same as the staff dropdowns */
+    color: var(--ink);
+}
+
 .cp-user-logout:hover {
     background: var(--tile);
     color: var(--ink);
@@ -569,8 +573,37 @@ html.cp-locked {
     line-height: 1.5;
 }
 
+/* Errors: light red bar with a crimson "!" so they are hard to miss */
 .cp-flash-bad {
+    align-items: center;
+    background: var(--status-danger-soft);
+    border-color: rgba(158, 42, 58, 0.35);
     border-left-color: var(--cp-red);
+    color: var(--ink);
+    font-weight: 500;
+}
+
+.cp-flash-icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--cp-red);
+    color: #fff;
+    font-size: 0.85rem;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.cp-flash-text {
+    flex: 1 1 auto;
+}
+
+.cp-flash-bad .cp-flash-close {
+    color: var(--cp-red);
 }
 
 .cp-flash-warn {
@@ -640,8 +673,8 @@ html.cp-locked {
 
 .cp-btn-dark:hover,
 .cp-btn-dark:focus {
-    background: #3a372f;
-    border-color: #3a372f;
+    background: #2a2826;
+    border-color: #2a2826;
     color: var(--sheet);
 }
 
@@ -656,7 +689,8 @@ html.cp-locked {
     color: var(--sheet);
 }
 
-.cp-btn-olive:hover {
+.cp-btn-olive:hover,
+.cp-btn-olive:focus {
     background: var(--olive-dark);
     border-color: var(--olive-dark);
     color: var(--sheet);
@@ -1324,7 +1358,7 @@ textarea.cp-input {
     top: 16px;
     bottom: 0;
     width: 1px;
-    background: #5e5a51;
+    background: var(--ink-2);
 }
 
 .cp-timeline li:last-child::before {
@@ -1335,7 +1369,7 @@ textarea.cp-input {
     width: 13px;
     height: 13px;
     margin-top: 3px;
-    border: 1px solid #8f897d;
+    border: 1px solid var(--ink-3);
     border-radius: 50%;
     background: var(--ink);
     position: relative;
@@ -1348,9 +1382,9 @@ textarea.cp-input {
 }
 
 .cp-timeline .is-now .cp-tl-dot {
-    background: #8fbf8a;
-    border-color: #8fbf8a;
-    box-shadow: 0 0 0 4px rgba(143, 191, 138, 0.22);
+    background: var(--accent-bright); /* burnt orange: where the vehicle is now */
+    border-color: var(--accent-bright);
+    box-shadow: 0 0 0 4px rgba(217, 84, 30, 0.28);
 }
 
 .cp-tl-text strong {
@@ -1365,7 +1399,7 @@ textarea.cp-input {
 }
 
 .cp-timeline .is-todo .cp-tl-text strong {
-    color: #8f897d;
+    color: var(--ink-3);
 }
 
 .cp-tl-date {
@@ -1424,6 +1458,11 @@ textarea.cp-input {
     top: 16px;
     right: 16px;
     font-size: 0.95rem;
+    transition: color 0.2s ease;
+}
+
+.cp-action:hover .cp-action-arrow {
+    color: var(--accent-bright);
 }
 
 .cp-action strong {
@@ -1721,28 +1760,29 @@ textarea.cp-input {
 }
 
 /* Hand-drawn ellipse around the active category */
+/* Same drawing and fit as the public Parts/Services filters: the whole oval,
+   a little larger than the label so the line never touches the letters */
 .cp-cat-ring {
     position: absolute;
     left: -4px;
     right: -4px;
     top: 50%;
-    height: 38px;
+    height: 40px;
     width: calc(100% + 8px);
     transform: translateY(-50%);
-    color: var(--ink);
+    color: var(--accent-bright); /* burnt orange oval around the active category */
     pointer-events: none;
     overflow: visible;
 }
 
-.cp-cat-ring path {
-    stroke-dasharray: 260;
-    stroke-dashoffset: 0;
-    animation: cpRing 0.6s ease both;
+/* Draws in left to right (a wipe, so the full oval is always complete when it settles) */
+.cp-cat-ring {
+    animation: cpRing 0.5s ease both;
 }
 
 @keyframes cpRing {
-    from { stroke-dashoffset: 260; }
-    to { stroke-dashoffset: 0; }
+    from { clip-path: inset(-6px 100% -6px -6px); }
+    to { clip-path: inset(-6px -6px -6px -6px); }
 }
 
 .cp-toolbar .cp-search {
@@ -1791,6 +1831,28 @@ textarea.cp-input {
     height: 82%;
     object-fit: contain;
     transition: transform 0.4s ease;
+}
+
+/* Out-of-stock parts stay visible and clickable, just quieter */
+.cp-item.is-out .cp-item-media img {
+    opacity: 0.55;
+}
+
+.cpd-out-note {
+    margin: 8px 0 0;
+    color: var(--ink-2);
+    font-size: 0.85rem;
+    line-height: 1.5;
+}
+
+.cpd-out-note a {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.cpd-out-note a:hover {
+    color: var(--accent);
 }
 
 .cp-item:hover .cp-item-media img {
@@ -1969,9 +2031,12 @@ textarea.cp-input {
     object-fit: contain;
 }
 
-.cp-thumb.active,
 .cp-thumb:hover {
     border-color: var(--ink);
+}
+
+.cp-thumb.active {
+    border-color: var(--accent-bright);
 }
 
 .cp-panel-title {
@@ -2911,7 +2976,7 @@ textarea.cp-input {
 
 @media (prefers-reduced-motion: reduce) {
     .cp-sheet,
-    .cp-cat-ring path {
+    .cp-cat-ring {
         animation: none;
     }
 
@@ -2949,6 +3014,49 @@ textarea.cp-input {
 .cp-cart-line .cp-stepper input {
     width: 64px;
     border: 0;
+}
+
+/* Cart quantity: ▲ / ▼ stacked inside the right side of the same box */
+.cp-qty-box {
+    position: relative;
+}
+
+.cp-cart-line .cp-qty-box input {
+    width: 84px;
+    padding-right: 22px;
+}
+
+.cp-qty-arrows {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    flex-direction: column;
+    width: 18px;
+    border-left: 1px solid var(--line);
+}
+
+.cp-stepper .cp-qty-arrows button {
+    flex: 1 1 0;
+    width: 18px;
+    padding: 0;
+    color: var(--ink-2);
+    font-size: 0.5rem;
+    line-height: 1;
+}
+
+.cp-stepper .cp-qty-arrows button + button {
+    border-top: 1px solid var(--line);
+}
+
+.cp-stepper .cp-qty-arrows button:hover {
+    background: none;
+    color: var(--accent);
+}
+
+.cp-stepper .cp-qty-arrows button:disabled {
+    color: var(--line);
 }
 
 /* Service photos fill the frame */
@@ -3085,7 +3193,7 @@ textarea.cp-input {
 }
 
 .cpd-thumb.active {
-    border-color: var(--ink);
+    border-color: var(--accent-bright); /* burnt orange frame on the photo being shown */
 }
 
 .cpd-thumb img {
@@ -3321,6 +3429,19 @@ textarea.cp-input {
     color: var(--sheet);
 }
 
+/* Add to cart: the main action on the part page */
+.cpd-action-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--sheet);
+}
+
+.cpd-action-primary:hover {
+    background: var(--accent-dark);
+    border-color: var(--accent-dark);
+    color: var(--sheet);
+}
+
 .cpd-action:disabled {
     background: transparent;
     border-color: var(--line);
@@ -3379,7 +3500,7 @@ textarea.cp-input {
 
 .cpd-qty input:focus {
     outline: none;
-    box-shadow: inset 0 0 0 2px rgba(94, 107, 52, 0.35);
+    box-shadow: inset 0 0 0 2px rgba(184, 68, 26, 0.35);
 }
 
 .cpd-subline {
@@ -3800,7 +3921,7 @@ html:not(.js) .cpd-tabpanels > .offerings-panel {
     max-width: min(300px, calc(100vw - 48px));
     padding: 22px 26px 20px;
     background: rgba(38, 36, 31, 0.9);
-    color: #f8f6f1;
+    color: var(--sheet);
     text-align: center;
     pointer-events: none;
     opacity: 0;
@@ -3813,6 +3934,7 @@ html:not(.js) .cpd-tabpanels > .offerings-panel {
     transform: translate(-50%, -50%) scale(1);
 }
 
+/* Green check like the "done" pop-up; a crimson cross for problems */
 .cp-toast-icon {
     display: inline-flex;
     align-items: center;
@@ -3820,14 +3942,18 @@ html:not(.js) .cpd-tabpanels > .offerings-panel {
     width: 44px;
     height: 44px;
     margin-bottom: 10px;
-    border: 2px solid currentColor;
     border-radius: 50%;
-    font-size: 1.35rem;
+    background: var(--status-success);
+    box-shadow: 0 0 0 5px rgba(54, 99, 63, 0.35);
+    color: #fff;
+    font-size: 1.3rem;
+    font-weight: 700;
     line-height: 1;
 }
 
 .cp-toast.is-bad .cp-toast-icon {
-    color: #f1b7ad;
+    background: var(--cp-red);
+    box-shadow: 0 0 0 5px rgba(158, 42, 58, 0.35);
 }
 
 .cp-toast-title {
@@ -3873,11 +3999,140 @@ html:not(.js) .cpd-tabpanels > .offerings-panel {
     padding: 10px 12px;
     border-left: 3px solid var(--cp-amber);
     background: rgba(248, 246, 241, 0.06);
-    color: #f8f6f1;
+    color: var(--sheet);
 }
 
 .cp-feature-note a {
-    color: #f8f6f1;
+    color: var(--sheet);
     font-weight: 700;
     white-space: nowrap;
 }
+
+/* ---------- "Done" pop-up for finished transactions (includes/done_popup.php) ---------- */
+.cp-done {
+    position: fixed;
+    inset: 0;
+    z-index: 1090;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(17, 17, 17, 0.45);
+}
+
+.cp-done[hidden] {
+    display: none;
+}
+
+.cp-done-box {
+    position: relative;
+    width: min(100%, 440px);
+    padding: 44px 32px 28px;
+    background: var(--sheet);
+    border: 1px solid var(--line);
+    box-shadow: 0 24px 60px rgba(17, 17, 17, 0.18);
+    text-align: center;
+}
+
+.cp-done-x {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 36px;
+    height: 36px;
+    background: none;
+    border: 0;
+    color: var(--ink-2);
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.cp-done-x:hover {
+    color: var(--ink);
+}
+
+/* Green = success, the colour everyone reads as "it worked" */
+.cp-done-check {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 72px;
+    height: 72px;
+    margin-bottom: 20px;
+    border-radius: 50%;
+    background: var(--status-success);
+    color: #fff;
+    box-shadow: 0 0 0 10px var(--status-success-soft);
+}
+
+.cp-done-title {
+    margin: 6px 0 10px;
+    color: var(--ink);
+    font-size: 1.6rem;
+    font-weight: 400;
+    font-stretch: 125%;
+    line-height: 1.1;
+    text-transform: uppercase;
+}
+
+.cp-done-detail {
+    margin: 0 0 8px;
+    color: var(--ink);
+    font-family: var(--cp-mono);
+    font-size: 0.88rem;
+    line-height: 1.5;
+}
+
+.cp-done-note {
+    margin: 0 auto;
+    max-width: 34ch;
+    color: var(--ink-2);
+    font-size: 0.9rem;
+    line-height: 1.55;
+}
+
+.cp-done-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 26px;
+}
+
+.cp-done-actions .cp-btn {
+    width: 100%;
+    min-height: 48px;
+    justify-content: center;
+}
+
+.cp-done-actions .cp-btn:only-child {
+    grid-column: 1 / -1;
+}
+
+@media (max-width: 480px) {
+    .cp-done-box {
+        padding: 40px 20px 20px;
+    }
+
+    .cp-done-actions {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .cp-done:not([hidden]) {
+        animation: cpDoneFade 0.2s ease both;
+    }
+
+    .cp-done:not([hidden]) .cp-done-box {
+        animation: cpDoneRise 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .cp-done:not([hidden]) .cp-done-check {
+        animation: cpDonePop 0.4s 0.1s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    }
+}
+
+@keyframes cpDoneFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes cpDoneRise { from { opacity: 0; transform: translateY(14px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes cpDonePop { from { transform: scale(0.4); opacity: 0; } to { transform: none; opacity: 1; } }

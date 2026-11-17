@@ -52,9 +52,9 @@ try {
     }
 
     (new PartOrder($db))->cancelByCustomer($orderId, $customerId, $userId, $reason);
-    $_SESSION['success_message'] = "Order PO-{$orderId} has been cancelled.";
+    $_SESSION['success_message'] = ['Order cancelled', 'PO-' . $orderId];
 } catch (Exception $e) {
-    $_SESSION['error_message'] = $e->getMessage();
+    $_SESSION['error_message'] = userErrorMessage($e);
 }
 
 redirectCustomerOrders();

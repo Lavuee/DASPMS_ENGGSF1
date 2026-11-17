@@ -109,7 +109,7 @@ $serviceDialogs = '';
     <main class="main-content sp-page" id="spMain">
 
         <?php
-        $pageActions = '<button type="button" class="cp-btn cp-btn-dark" data-sp-open="#addServiceDialog">+ Add service</button>';
+        $pageActions = '<button type="button" class="cp-btn cp-btn-olive" data-sp-open="#addServiceDialog">+ Add service</button>';
         spPageHead(
             spPortalLabel() . ' · Stock',
             'Services',

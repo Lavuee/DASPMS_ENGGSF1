@@ -166,8 +166,9 @@ function verifyEmailCode(PDO $db, $email, $code) {
 }
 
 /*
-    Sends a fresh verification link if $email belongs to an unverified, active account.
-    Always behaves the same from the caller's view so emails can't be enumerated.
+    Sends a fresh verification code and link if $email belongs to an unverified, active account.
+    Returns 'sent', 'send_failed', or 'no_account' (unknown, already verified or inactive).
+    The caller shows 'sent' and 'no_account' the same way so emails can't be enumerated.
 */
 function resendVerificationEmail(PDO $db, $email) {
     $stmt = $db->prepare("
@@ -180,9 +181,10 @@ function resendVerificationEmail(PDO $db, $email) {
     $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
     if (!$user) {
-        return;
+        return 'no_account';
     }
 
     $verification = issueVerificationToken($db, $user['user_id']);
-    sendVerificationEmail($user['email'], $user['first_name'], $verification);
+
+    return sendVerificationEmail($user['email'], $user['first_name'], $verification) ? 'sent' : 'send_failed';
 }

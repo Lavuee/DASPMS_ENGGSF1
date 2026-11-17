@@ -72,8 +72,8 @@
     left: 12px;
     right: 12px;
     bottom: 6px;
-    height: 1px;
-    background: var(--ink);
+    height: 2px;
+    background: var(--accent-bright); /* burnt orange line, grows on hover, stays on the active page */
     transform: scaleX(0);
     transform-origin: left center;
     transition: transform 0.25s ease;
@@ -133,14 +133,15 @@
     transition: background 0.15s ease;
 }
 
+/* hover: light burnt orange tint (the page you are on keeps its orange bar) */
 .sp-panel-link:hover,
 .sp-panel-link:focus-visible {
-    background: var(--tile);
+    background: var(--accent-soft);
     color: var(--ink);
 }
 
 .sp-panel-link.is-active {
-    box-shadow: inset 3px 0 0 var(--ink);
+    box-shadow: inset 3px 0 0 var(--accent-bright); /* burnt orange: the page you are on */
     background: var(--paper);
 }
 
@@ -267,7 +268,7 @@
 }
 
 .sp-alert-link:hover {
-    background: var(--tile);
+    background: var(--accent-soft);
     color: var(--ink);
 }
 
@@ -967,6 +968,11 @@
 
 .sp-week-day.is-closed .sp-week-bar {
     background: var(--line);
+}
+
+/* today's bar is burnt orange so "now" stands out from the rest of the week */
+.sp-week-day.is-today .sp-week-bar {
+    background: var(--accent-bright);
 }
 
 .sp-week-amount {
@@ -1711,8 +1717,21 @@ body.sp-dialog-open {
     gap: 6px;
 }
 
+/* Billing: the balance to collect, one clear number */
+.sp-balance {
+    display: block;
+    color: var(--ink);
+    font-family: var(--cp-mono);
+    font-size: 0.98rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* Invoice numbers are long: smaller monospace so they don't compete with the amounts */
 .sp-inv-link {
     color: var(--ink);
+    font-family: var(--cp-mono);
+    font-size: 0.78rem;
     text-decoration: underline;
     text-underline-offset: 3px;
     white-space: nowrap;
@@ -1892,6 +1911,37 @@ body.sp-dialog-open {
     color: var(--cp-amber);
     font-weight: 600;
 }
+
+/* POS: registered customer lookup by email */
+.sp-lookup {
+    display: flex;
+    gap: 8px;
+}
+
+.sp-lookup .cp-input {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.sp-lookup .cp-btn {
+    flex-shrink: 0;
+    min-height: auto;
+}
+
+.sp-lookup-result {
+    min-height: 1.4em;
+    margin: 8px 0 0;
+    color: var(--ink-2);
+    font-size: 0.85rem;
+}
+
+.sp-lookup-result:empty {
+    display: none;
+}
+
+.sp-lookup-result.is-ok { color: var(--status-success); font-weight: 600; }
+.sp-lookup-result.is-warn { color: var(--status-warning); font-weight: 600; }
+.sp-lookup-result.is-bad { color: var(--status-danger); font-weight: 600; }
 
 .sp-btn-cancel,
 .sp-btn-cancel:hover {
@@ -2304,6 +2354,21 @@ body.sp-dialog-open {
         width: 100%;
     }
 
+    /* Print and Download PDF share a row; Download Excel (CSV) takes the full row under them */
+    .sp-report-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .sp-report-actions .cp-btn {
+        justify-content: center;
+        padding: 0 12px;
+    }
+
+    .sp-report-actions .cp-btn:last-child {
+        grid-column: 1 / -1;
+    }
+
     .sp-report-actions .cp-btn {
         flex: 1 1 0;
     }
@@ -2434,6 +2499,15 @@ a.sp-chip[aria-pressed="true"] {
 .sp-task-note {
     color: var(--ink-2);
     font-size: 0.9rem;
+}
+
+/* the arrow turns burnt orange on hover, like the customer "What do you need?" tiles */
+.sp-task-title > span {
+    transition: color 0.2s ease;
+}
+
+.sp-task:hover .sp-task-title > span {
+    color: var(--accent-bright);
 }
 
 .sp-todo {
@@ -2596,6 +2670,13 @@ a.sp-todo-item:hover {
     padding: 16px;
     background: var(--sheet);
     border: 1px solid var(--line);
+    transition: border-color 0.2s ease;
+}
+
+/* the job you are pointing at gets a burnt orange frame */
+.sp-job-card:hover,
+.sp-job-card:focus-within {
+    border-color: var(--accent-bright);
 }
 
 .sp-job-top {
@@ -2644,6 +2725,14 @@ a.sp-todo-item:hover {
 .sp-job-btn {
     width: 100%;
     min-height: 48px;
+}
+
+/* black on the board, burnt orange on the one you are about to press */
+.sp-job-btn:hover,
+.sp-job-btn:focus-visible {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--sheet);
 }
 
 .sp-board-empty {

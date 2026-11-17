@@ -98,20 +98,74 @@ function cpMoney($amount) {
     return '₱' . number_format(floatval($amount), 2);
 }
 
-// Session success / error messages as flat bars (shown once, then cleared).
+/*
+    Session messages, shown once:
+    - success_message -> small pop-up (toast) that closes by itself. A controller may set a string,
+      or [title, detail] for a short title with a detail line, e.g. ['Part updated', 'Capacitors'].
+    - error_message   -> red bar at the top of the page (stays until closed, so it can be read while fixing).
+    A finished transaction (cpDoneQueue in includes/done_popup.php) shows as the "done" pop-up instead.
+*/
 function cpFlash() {
-    foreach (['success_message' => 'ok', 'error_message' => 'bad'] as $key => $tone) {
-        if (empty($_SESSION[$key])) {
-            continue;
+    cpDonePopup();
+
+    if (!empty($_SESSION['success_message'])) {
+        $success = $_SESSION['success_message'];
+        unset($_SESSION['success_message']);
+        if (empty($_SESSION['cp_toast'])) {
+            $_SESSION['cp_toast'] = is_array($success)
+                ? [true, (string) ($success[0] ?? ''), (string) ($success[1] ?? '')]
+                : [true, (string) $success, ''];
         }
+    }
+    cpToastQueued();
+
+    if (!empty($_SESSION['error_message'])) {
         ?>
-        <div class="cp-flash cp-flash-<?= $tone ?>" role="<?= $tone === 'bad' ? 'alert' : 'status' ?>">
-            <span><?= cpEscape($_SESSION[$key]) ?></span>
+        <div class="cp-flash cp-flash-bad" role="alert">
+            <span class="cp-flash-icon" aria-hidden="true">!</span>
+            <span class="cp-flash-text"><?= cpEscape($_SESSION['error_message']) ?></span>
             <button type="button" class="cp-flash-close" aria-label="Dismiss" onclick="this.parentElement.remove()">&times;</button>
         </div>
         <?php
-        unset($_SESSION[$key]);
+        unset($_SESSION['error_message']);
     }
+}
+
+// The "done" pop-up: green check, title, details and the next step. Opened by customer-portal.js.
+function cpDonePopup() {
+    if (empty($_SESSION['cp_done']) || !is_array($_SESSION['cp_done'])) {
+        return;
+    }
+
+    $popup = $_SESSION['cp_done'];
+    unset($_SESSION['cp_done']);
+    $primary = $popup['primary'] ?? null;
+    $doc = $primary['doc'] ?? null;
+    ?>
+    <div class="cp-done" data-cp-done role="dialog" aria-modal="true" aria-labelledby="cpDoneTitle" hidden>
+        <div class="cp-done-box">
+            <button type="button" class="cp-done-x" data-cp-done-close aria-label="Close">&times;</button>
+            <div class="cp-done-check" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.2 4.2L19 7"/></svg>
+            </div>
+            <h2 class="cp-done-title" id="cpDoneTitle"><?= cpEscape($popup['title'] ?? 'Done') ?></h2>
+            <?php if (!empty($popup['detail'])): ?>
+                <p class="cp-done-detail"><?= cpEscape($popup['detail']) ?></p>
+            <?php endif; ?>
+            <?php if (!empty($popup['note'])): ?>
+                <p class="cp-done-note"><?= cpEscape($popup['note']) ?></p>
+            <?php endif; ?>
+            <div class="cp-done-actions">
+                <?php if ($primary): ?>
+                    <a href="<?= cpEscape($primary['href']) ?>" class="cp-btn cp-btn-olive" data-cp-done-primary
+                       <?php if ($doc): ?>target="_blank" data-sp-doc data-sp-doc-kind="<?= cpEscape($doc['kind'] ?? '') ?>" data-sp-doc-ref="<?= cpEscape($doc['ref'] ?? '') ?>"<?php endif; ?>><?= cpEscape($primary['label']) ?></a>
+                <?php endif; ?>
+                <?php // With no next step, Done is the one (orange) button ?>
+                <button type="button" class="cp-btn <?= $primary ? 'cp-btn-line' : 'cp-btn-olive' ?>" data-cp-done-close>Done</button>
+            </div>
+        </div>
+    </div>
+    <?php
 }
 
 // One pop-up message queued by a controller ($_SESSION['cp_toast'] = [ok, title, detail]); shown by cpToast in customer-portal.js

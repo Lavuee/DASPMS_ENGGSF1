@@ -208,7 +208,7 @@ if ($selectedPart) {
     }
 
     .part-thumb.active {
-        border-color: var(--ink);
+        border-color: var(--accent-bright); /* burnt orange frame on the photo being shown */
     }
 
     .part-thumb img {
@@ -397,6 +397,19 @@ if ($selectedPart) {
         color: var(--sheet);
     }
 
+    /* Main action on the page: solid burnt orange */
+    .part-action.is-primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--sheet);
+    }
+
+    .part-action.is-primary:hover {
+        background: var(--accent-dark);
+        border-color: var(--accent-dark);
+        color: var(--sheet);
+    }
+
     .part-action:disabled {
         color: var(--ink-3);
         border-color: var(--line);
@@ -422,7 +435,7 @@ if ($selectedPart) {
     }
 
     .qty-input:focus {
-        box-shadow: inset 0 0 0 2px rgba(94, 107, 52, 0.35);
+        box-shadow: inset 0 0 0 2px rgba(184, 68, 26, 0.35);
     }
 
     .part-note {
@@ -672,12 +685,12 @@ if ($selectedPart) {
                                 required
                             >
 
-                            <button type="submit" class="part-action">Add to cart</button>
+                            <button type="submit" class="part-action is-primary">Add to cart</button>
                         </form>
                     <?php elseif (isLoggedIn()): ?>
                         <a href="../views/<?= dashboardForRole($_SESSION['role'] ?? '') ?>" class="part-action">Go to dashboard</a>
                     <?php else: ?>
-                        <a href="../views/login.php" class="part-action">Log in to reserve</a>
+                        <a href="../views/login.php" class="part-action is-primary">Log in to reserve</a>
                     <?php endif; ?>
 
                     <p class="part-note">

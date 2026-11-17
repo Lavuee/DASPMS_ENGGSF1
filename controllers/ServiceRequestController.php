@@ -4,6 +4,7 @@ require_once __DIR__ . '/../includes/auth.php';
 require_once '../config/Database.php';
 require_once '../models/ServiceRequest.php';
 require_once '../includes/business_rules.php';
+require_once __DIR__ . '/../includes/done_popup.php';
 
 requireAnyPermission(['service_requests.submit', 'service_requests.review'], '../views/login.php');
 
@@ -83,7 +84,15 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
             ]);
 
             if ($requestNumber) {
-                $_SESSION['success_message'] = "Service request {$requestNumber} submitted successfully. Please wait for shop approval.";
+                $stmtSvc = $db->prepare("SELECT service_name FROM service WHERE service_id = ? LIMIT 1");
+                $stmtSvc->execute([$serviceId]);
+                $serviceName = html_entity_decode((string) $stmtSvc->fetchColumn(), ENT_QUOTES, 'UTF-8');
+                cpDoneQueue([
+                    'title' => 'Request sent',
+                    'detail' => implode(' · ', array_filter([$requestNumber, $serviceName, date('M j, Y', strtotime($preferredDate))])),
+                    'note' => 'The shop will review it and confirm your schedule and estimate.',
+                    // No second button: the customer already lands on My Service Requests
+                ]);
             } else {
                 $_SESSION['error_message'] = "Failed to submit service request.";
             }
@@ -109,7 +118,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
             }
 
             if ($serviceRequest->cancelByCustomer($requestId, $customerId)) {
-                $_SESSION['success_message'] = "Service request cancelled successfully.";
+                $_SESSION['success_message'] = ['Request cancelled', ''];
             } else {
                 $_SESSION['error_message'] = "Only pending service requests can be cancelled.";
             }
@@ -159,7 +168,15 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
                 $expectedCompletionDate !== '' ? $expectedCompletionDate : null
             );
 
-            $_SESSION['success_message'] = "Service request approved and converted to Job Order " . $result['job_order_number'] . ".";
+            $stmtReq = $db->prepare("SELECT request_number FROM service_request WHERE service_request_id = ? LIMIT 1");
+            $stmtReq->execute([$requestId]);
+            $requestNo = (string) $stmtReq->fetchColumn();
+            cpDoneQueue([
+                'title' => 'Request approved',
+                'detail' => trim($requestNo . ' → ' . $result['job_order_number'], ' →'),
+                'note' => cpDoneJobLine($db, $result['job_order_number']),
+                'primary' => ['label' => 'View job order', 'href' => 'job_orders.php?q=' . urlencode($result['job_order_number'])],
+            ]);
             redirectServiceRequests('Converted');
         }
 
@@ -180,7 +197,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
             }
 
             if ($serviceRequest->reject($requestId, $reason, $userId)) {
-                $_SESSION['success_message'] = "Service request rejected successfully.";
+                $_SESSION['success_message'] = ['Request rejected', ''];
             } else {
                 $_SESSION['error_message'] = "Only pending service requests can be rejected.";
             }
@@ -189,7 +206,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
         }
 
     } catch (Exception $e) {
-        $_SESSION['error_message'] = "System Error: " . $e->getMessage();
+        $_SESSION['error_message'] = userErrorMessage($e);
 
         if ($isCustomer) {
             redirectCustomerServiceRequests();

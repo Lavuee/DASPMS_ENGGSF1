@@ -4,7 +4,7 @@
    Colours come from the shared palette in style.css.
 ========================= */
 :root {
-    --auth-error: #a23b2c;
+    --auth-error: var(--status-danger);
 }
 
 .auth-body {
@@ -185,6 +185,34 @@
     line-height: 1.5;
 }
 
+/* Success (e.g. "Your email has been verified!"): light green with a check so it is easy to notice */
+.auth-alert-success {
+    position: relative;
+    padding-left: 2.6rem;
+    background: var(--status-success-soft);
+    border: 1px solid rgba(54, 99, 63, 0.35);
+    border-left: 4px solid var(--status-success);
+    font-weight: 500;
+}
+
+.auth-alert-success::before {
+    content: "\2713";
+    position: absolute;
+    left: 0.85rem;
+    top: 0.8rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--status-success);
+    color: #fff;
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1;
+}
+
 .auth-alert-error {
     border-left-color: var(--auth-error);
 }
@@ -342,8 +370,8 @@
     width: 100%;
     min-height: 52px;
     margin-top: 0.35rem;
-    background: var(--ink);
-    border: 1px solid var(--ink);
+    background: var(--accent);
+    border: 1px solid var(--accent);
     border-radius: 0;
     color: var(--sheet);
     font-size: 0.8rem;
@@ -356,7 +384,8 @@
 }
 
 .auth-submit:hover {
-    background: #3a372f;
+    background: var(--accent-dark);
+    border-color: var(--accent-dark);
     color: var(--sheet);
 }
 
@@ -390,6 +419,35 @@
     color: var(--ink);
 }
 
+/* Verify code page: which address the code went to */
+.auth-sent-to {
+    margin: 0 0 1.25rem;
+    color: var(--ink-2);
+    font-size: 0.9rem;
+    line-height: 1.6;
+}
+
+.auth-sent-to strong {
+    color: var(--ink);
+    font-weight: 600;
+}
+
+.auth-small-text {
+    display: inline-block;
+    margin-left: 6px;
+    font-size: 0.8rem;
+}
+
+.auth-link-button:disabled {
+    color: var(--ink-3);
+    text-decoration: none;
+    cursor: default;
+}
+
+a.auth-submit {
+    text-decoration: none;
+}
+
 /* A form button that looks like .auth-text-link (e.g. "Send a new code") */
 .auth-link-button {
     padding: 0;
@@ -413,7 +471,7 @@
 /* Visible keyboard focus everywhere */
 .auth-body a:focus-visible,
 .auth-body button:focus-visible {
-    outline: 2px solid var(--ink);
+    outline: 2px solid var(--accent);
     outline-offset: 3px;
 }
 
@@ -755,4 +813,95 @@
     .auth-photo-pic {
         transition: none;
     }
+}
+
+/* Verify code page: the card becomes an "Email verified" page (same look as the "done" pop-up) */
+.auth-verified {
+    margin: 0.75rem 0 0;
+    text-align: center;
+}
+
+.auth-verified[hidden] {
+    display: none;
+}
+
+.auth-verified-check {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 68px;
+    height: 68px;
+    margin-bottom: 1.1rem;
+    border-radius: 50%;
+    background: var(--status-success);
+    color: #fff;
+    box-shadow: 0 0 0 9px var(--status-success-soft);
+}
+
+.auth-verified-title {
+    margin: 0.4rem 0 0.6rem;
+    color: var(--ink);
+    font-size: clamp(1.7rem, 3.4vw, 2.3rem);
+    font-weight: 400;
+    font-stretch: 125%;
+    text-transform: uppercase;
+    line-height: 1;
+}
+
+.auth-verified-email {
+    margin: 0 0 0.6rem;
+    color: var(--ink);
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 0.9rem;
+}
+
+.auth-verified-text {
+    margin: 0 auto 1.5rem;
+    max-width: 30ch;
+    color: var(--ink-2);
+    font-size: 0.92rem;
+    line-height: 1.55;
+}
+
+/* Thin bar that fills in 5 seconds, then the page goes to log in */
+.auth-verified-bar {
+    height: 3px;
+    background: var(--line);
+    overflow: hidden;
+}
+
+.auth-verified-bar span {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: var(--status-success);
+    transform: scaleX(0);
+    transform-origin: left center;
+}
+
+.auth-verified-bar span.is-running {
+    transform: scaleX(1);
+    transition: transform 5s linear;
+}
+
+.auth-verified-count {
+    margin: 0.6rem 0 1.25rem;
+    color: var(--ink-3);
+    font-size: 0.8rem;
+}
+
+.auth-verified-count span {
+    color: var(--ink);
+    font-weight: 600;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .auth-verified:not([hidden]) .auth-verified-check {
+        animation: authCheckPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    }
+}
+
+@keyframes authCheckPop {
+    from { transform: scale(0.4); opacity: 0; }
+    to { transform: none; opacity: 1; }
 }

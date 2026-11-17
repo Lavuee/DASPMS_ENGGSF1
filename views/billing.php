@@ -127,7 +127,7 @@ $paymentMethods = ['Cash', 'GCash', 'Bank Transfer', 'Cheque'];
                 <tr>
                     <th scope="col">Reference</th>
                     <th scope="col">Customer</th>
-                    <th scope="col">Amount</th>
+                    <th scope="col">Balance</th>
                     <th scope="col">Status</th>
                     <th scope="col">Invoice</th>
                     <th scope="col" class="cp-num">Payment</th>
@@ -158,20 +158,34 @@ $paymentMethods = ['Cash', 'GCash', 'Bank Transfer', 'Cheque'];
                             </div>
                         </td>
                         <td data-label="Customer"><?= cpEscape($customerName) ?></td>
-                        <td data-label="Amount">
+                        <td data-label="Balance">
+                            <?php // The balance is what the cashier collects; total and paid sit underneath ?>
                             <div>
-                                <span class="sp-amount">Total <strong><?= cpMoney($total) ?></strong></span>
-                                <span class="sp-amount">Paid <?= cpMoney($paid) ?> · Balance <?= cpMoney($balance) ?></span>
+                                <?php if ($status === 'No Invoice'): ?>
+                                    <span class="sp-balance"><?= cpMoney($total) ?></span>
+                                    <span class="cp-cell-sub">Not invoiced yet</span>
+                                <?php elseif ($status === 'Paid'): ?>
+                                    <span class="sp-balance"><?= cpMoney(0) ?></span>
+                                    <span class="cp-cell-sub">Paid in full · <?= cpMoney($total) ?></span>
+                                <?php else: ?>
+                                    <span class="sp-balance"><?= cpMoney($balance) ?></span>
+                                    <span class="cp-cell-sub">of <?= cpMoney($total) ?> · <?= cpMoney($paid) ?> paid</span>
+                                <?php endif; ?>
                             </div>
                         </td>
                         <td data-label="Status">
+                            <?php // One badge: Overdue replaces Not paid / Partial once the due date has passed ?>
                             <div>
-                                <div class="sp-badges">
+                                <?php if ($row['_overdue']): ?>
+                                    <span class="st bad solid">Overdue</span>
+                                <?php else: ?>
                                     <?= cpBadge($status) ?>
-                                    <?php if ($row['_overdue']): ?><span class="st bad solid">Overdue</span><?php endif; ?>
-                                </div>
+                                <?php endif; ?>
                                 <?php if (!empty($dueDate) && $status !== 'Paid'): ?>
-                                    <span class="cp-cell-sub<?= $row['_overdue'] ? ' sp-text-bad' : '' ?>">Due <?= date('M d, Y', strtotime($dueDate)) ?></span>
+                                    <?php
+                                    $daysLate = $row['_overdue'] ? max(1, (int) floor((strtotime('today') - strtotime(date('Y-m-d', strtotime($dueDate)))) / 86400)) : 0;
+                                    ?>
+                                    <span class="cp-cell-sub">Due <?= date('M d, Y', strtotime($dueDate)) ?><?= $daysLate > 0 ? ' · ' . $daysLate . ' day' . ($daysLate === 1 ? '' : 's') . ' late' : '' ?></span>
                                 <?php endif; ?>
                             </div>
                         </td>
@@ -265,7 +279,7 @@ $paymentMethods = ['Cash', 'GCash', 'Bank Transfer', 'Cheque'];
 
             <div class="cp-modal-foot">
                 <button type="button" class="cp-btn cp-btn-line" data-sp-close>Cancel</button>
-                <button type="submit" class="cp-btn cp-btn-dark">Save payment</button>
+                <button type="submit" class="cp-btn cp-btn-olive">Save payment</button>
             </div>
         </form>
     </div>

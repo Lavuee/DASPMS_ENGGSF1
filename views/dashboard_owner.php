@@ -280,7 +280,7 @@ function dashJobBalance(array $job) {
             strtoupper(date('l')) . ' · ' . strtoupper(date('d M Y')),
             'Good ' . $greeting . ', ' . $adminName,
             "Here's the shop today. Start with what needs your attention.",
-            '<a href="job_orders.php?new=1" class="cp-btn cp-btn-dark">+ New job order</a>'
+            '<a href="job_orders.php?new=1" class="cp-btn cp-btn-olive">+ New job order</a>'
             . '<a href="reports.php" class="cp-btn cp-btn-line">View reports</a>'
         );
         ?>
@@ -511,7 +511,7 @@ function dashJobBalance(array $job) {
                     $isSunday = date('w', strtotime($day)) === '0';
                     $height = $data['total'] > 0 ? max(4, round($data['total'] / $weekMax * 100)) : 0;
                     ?>
-                    <div class="sp-week-day<?= $isSunday ? ' is-closed' : '' ?>">
+                    <div class="sp-week-day<?= $isSunday ? ' is-closed' : '' ?><?= $isToday ? ' is-today' : '' ?>">
                         <span class="sp-week-amount"><?= $data['total'] > 0 ? spPeso($data['total']) : '' ?></span>
                         <span class="sp-week-bar" style="height: <?= $height ?>%"></span>
                         <span class="sp-week-label"><?= $isToday ? 'Today' : strtoupper(date('D', strtotime($day))) ?></span>

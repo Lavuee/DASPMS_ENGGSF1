@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../includes/auth.php';
 require_once '../includes/online_payment.php';
+require_once __DIR__ . '/../includes/done_popup.php';
 
 requirePermission('shop.pay_online', '../views/login.php');
 
@@ -44,7 +45,13 @@ try {
         $status = syncPaymentTransaction($db, $txn);
 
         if ($status === 'Paid') {
-            redirectToOrders('success_message', "GCash payment received for Order #{$txn['part_order_id']}. Thank you!");
+            cpDoneQueue([
+                'title' => 'Payment received',
+                'detail' => 'PO-' . intval($txn['part_order_id']) . ' · ' . cpDonePeso($txn['amount']) . ' · GCash',
+                'note' => 'Thank you! Your GCash payment was confirmed.',
+                'primary' => ['label' => 'View my orders', 'href' => 'dashboard_customer.php#orderStatusSection'],
+            ]);
+            redirectToOrders();
         }
 
         if (!empty($_GET['cancelled'])) {

@@ -138,7 +138,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
 
             if ($part->create()) {
                 (new PartImage($db))->addMany($db->lastInsertId(), $extraImages);
-                $_SESSION['success_message'] = "Part added successfully.";
+                $_SESSION['success_message'] = ['Part added', html_entity_decode((string) ($part->part_name), ENT_QUOTES, 'UTF-8')];
             } else {
                 deleteImageFiles(PART_IMAGE_DIR, $extraImages);
                 $_SESSION['error_message'] = "Part already exists or failed to add.";
@@ -200,7 +200,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
                         '₱' . number_format(floatval($previousPrice), 2) . ' → ₱' . number_format(floatval($part->unit_price), 2));
                 }
 
-                $_SESSION['success_message'] = "Part updated successfully.";
+                $_SESSION['success_message'] = ['Part updated', html_entity_decode((string) ($part->part_name), ENT_QUOTES, 'UTF-8')];
             } else {
                 $_SESSION['error_message'] = "Part already exists or failed to update.";
             }
@@ -214,7 +214,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
 
             if ($part->archive()) {
                 logActivity($db, 'Archived part', 'Part', $part->part_id, activityRef($db, 'Part', $part->part_id));
-                $_SESSION['success_message'] = "Part archived successfully.";
+                $_SESSION['success_message'] = ['Part archived', html_entity_decode((string) (activityRef($db, 'Part', $part->part_id)), ENT_QUOTES, 'UTF-8')];
             } else {
                 $_SESSION['error_message'] = "Failed to archive part.";
             }
@@ -228,7 +228,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
 
             if ($part->restore()) {
                 logActivity($db, 'Restored part', 'Part', $part->part_id, activityRef($db, 'Part', $part->part_id));
-                $_SESSION['success_message'] = "Part restored successfully.";
+                $_SESSION['success_message'] = ['Part restored', html_entity_decode((string) (activityRef($db, 'Part', $part->part_id)), ENT_QUOTES, 'UTF-8')];
             } else {
                 $_SESSION['error_message'] = "Failed to restore part.";
             }
@@ -252,7 +252,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
                 // The part_image rows are removed by the foreign key; clean up their files too.
                 deleteImageFiles(PART_IMAGE_DIR, $extraImageFiles);
                 logActivity($db, 'Deleted part', 'Part', $part->part_id, $deletedPartName, 'Deleted permanently from the archive.');
-                $_SESSION['success_message'] = "Part permanently deleted successfully.";
+                $_SESSION['success_message'] = ['Part deleted', html_entity_decode((string) ($deletedPartName), ENT_QUOTES, 'UTF-8')];
             } else {
                 $_SESSION['error_message'] = "Failed to permanently delete part. Make sure the part is archived and has no transaction history.";
             }
@@ -264,7 +264,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
             $db->rollBack();
         }
 
-        $_SESSION['error_message'] = $e->getMessage();
+        $_SESSION['error_message'] = userErrorMessage($e);
 
         $redirectStatus = cleanPostValue('redirect_status', 'active');
         redirectInventory($redirectStatus);

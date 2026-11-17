@@ -219,7 +219,8 @@ class POS {
             return [
                 'success' => true,
                 'message' => 'Sale processed successfully.',
-                'total_amount' => $totalAmount
+                'total_amount' => $totalAmount,
+                'pos_id' => intval($posId)
             ];
 
         } catch (Exception $e) {

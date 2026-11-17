@@ -41,7 +41,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
             $stmt = $db->prepare("INSERT INTO supplier (supplier_name, contact_person, email, phone, address, is_active) VALUES (?, ?, ?, ?, ?, 1)");
             $stmt->execute([$s['name'], $s['contact'], $s['email'], $s['phone'], $s['address']]);
 
-            $_SESSION['success_message'] = "Supplier added successfully.";
+            $_SESSION['success_message'] = ['Supplier added', html_entity_decode((string) ($s['name']), ENT_QUOTES, 'UTF-8')];
         }
 
         elseif ($_POST['action'] === 'edit') {
@@ -51,7 +51,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
             $stmt = $db->prepare("UPDATE supplier SET supplier_name = ?, contact_person = ?, email = ?, phone = ?, address = ? WHERE supplier_id = ?");
             $stmt->execute([$s['name'], $s['contact'], $s['email'], $s['phone'], $s['address'], $id]);
 
-            $_SESSION['success_message'] = "Supplier updated successfully.";
+            $_SESSION['success_message'] = ['Supplier updated', html_entity_decode((string) ($s['name']), ENT_QUOTES, 'UTF-8')];
         }
 
         elseif ($_POST['action'] === 'archive') {
@@ -59,11 +59,27 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
             $stmt = $db->prepare("UPDATE supplier SET is_active = 0 WHERE supplier_id = ?");
             $stmt->execute([$id]);
             logActivity($db, 'Archived supplier', 'Supplier', $id, activityRef($db, 'Supplier', $id));
-            $_SESSION['success_message'] = "Supplier archived.";
+            $_SESSION['success_message'] = ['Supplier archived', html_entity_decode((string) (activityRef($db, 'Supplier', $id)), ENT_QUOTES, 'UTF-8')];
+            header("Location: ../views/suppliers.php?view=archived");
+            exit;
+        }
+
+        // Archived suppliers can come back (same as parts, staff, customers and vehicles)
+        elseif ($_POST['action'] === 'restore') {
+            $id = intval($_POST['supplier_id'] ?? 0);
+            $stmt = $db->prepare("UPDATE supplier SET is_active = 1 WHERE supplier_id = ? AND is_active = 0");
+            $stmt->execute([$id]);
+
+            if ($stmt->rowCount() === 0) {
+                throw new Exception("This supplier is not archived.");
+            }
+
+            logActivity($db, 'Restored supplier', 'Supplier', $id, activityRef($db, 'Supplier', $id));
+            $_SESSION['success_message'] = ['Supplier restored', html_entity_decode((string) (activityRef($db, 'Supplier', $id)), ENT_QUOTES, 'UTF-8')];
         }
 
     } catch (Exception $e) {
-        $_SESSION['error_message'] = $e->getMessage();
+        $_SESSION['error_message'] = userErrorMessage($e);
     }
 }
 

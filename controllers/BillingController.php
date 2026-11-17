@@ -4,6 +4,7 @@ require_once __DIR__ . '/../includes/activity_log.php';
 
 require_once '../config/Database.php';
 require_once '../models/Billing.php';
+require_once __DIR__ . '/../includes/done_popup.php';
 
 requirePermission('billing.manage', '../views/login.php');
 
@@ -36,7 +37,7 @@ try {
         }
 
         if ($result) {
-            $_SESSION['success_message'] = "Invoice generated successfully.";
+            $_SESSION['success_message'] = ['Invoice generated', ($source === 'job' ? activityRef($db, 'Job order', $ref_id) : 'PO-' . intval($ref_id))];
         } else {
             $_SESSION['error_message'] = "Invoice already exists or could not be generated.";
         }
@@ -68,7 +69,17 @@ try {
         if ($billing->receivePayment($invoice_id, $user_id, $amount, $method, $reference_number)) {
             logActivity($db, 'Recorded payment', 'Invoice', $invoice_id, activityRef($db, 'Invoice', $invoice_id),
                 '₱' . number_format($amount, 2) . ' by ' . $method . ($reference_number !== '' ? ' (ref ' . $reference_number . ')' : ''));
-            $_SESSION['success_message'] = "Payment of ₱" . number_format($amount, 2) . " recorded successfully.";
+            $stmtInv = $db->prepare("SELECT invoice_number, balance_due FROM invoice WHERE invoice_id = ? LIMIT 1");
+            $stmtInv->execute([$invoice_id]);
+            $inv = $stmtInv->fetch(PDO::FETCH_ASSOC) ?: ['invoice_number' => 'Invoice #' . $invoice_id, 'balance_due' => 0];
+            $balanceLeft = floatval($inv['balance_due']);
+            cpDoneQueue([
+                'title' => 'Payment recorded',
+                'detail' => $inv['invoice_number'] . ' · ' . cpDonePeso($amount) . ' · ' . $method,
+                'note' => $balanceLeft > 0 ? 'Remaining balance: ' . cpDonePeso($balanceLeft) . '.' : 'This invoice is now fully paid.',
+                'primary' => ['label' => 'View receipt', 'href' => 'print_invoice.php?invoice_id=' . $invoice_id,
+                              'doc' => ['kind' => 'Invoice', 'ref' => $inv['invoice_number']]],
+            ]);
         } else {
             $_SESSION['error_message'] = $billing->lastError !== '' ? $billing->lastError : "Unable to record payment. Please check the invoice balance.";
         }
@@ -76,7 +87,7 @@ try {
         throw new Exception("Invalid billing action.");
     }
 } catch (Exception $e) {
-    $_SESSION['error_message'] = "System Error: " . $e->getMessage();
+    $_SESSION['error_message'] = userErrorMessage($e);
 }
 
 header("Location: ../views/billing.php");

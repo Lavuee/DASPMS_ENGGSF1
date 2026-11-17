@@ -372,6 +372,24 @@ window.addEventListener('load', function () {
     });
 })();
 
+// "Download Excel (CSV)": a link with data-sp-export inside a [data-sp-filter] bar gets the filters
+// on screen added (chip=, type=, q=), so the file has the same rows as the table (includes/csv_export.php).
+document.addEventListener('click', function (event) {
+    const link = event.target.closest ? event.target.closest('a[data-sp-export]') : null;
+    if (!link) return;
+    const bar = link.closest('[data-sp-filter]');
+    const url = new URL(link.getAttribute('href'), window.location.href);
+    if (bar) {
+        const pressed = bar.querySelector('[data-sp-chip][aria-pressed="true"]');
+        const type = bar.querySelector('[data-sp-type]');
+        const search = bar.querySelector('[data-sp-search]');
+        if (pressed) url.searchParams.set('chip', pressed.getAttribute('data-sp-chip'));
+        if (type) url.searchParams.set('type', type.value);
+        if (search && search.value.trim() !== '') url.searchParams.set('q', search.value.trim());
+    }
+    link.href = url.toString();
+});
+
 // List filters for staff pages.
 //   <div data-sp-filter="#listId">
 //     <input data-sp-search>            text search over each row's text (or its data-search)

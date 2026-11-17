@@ -62,7 +62,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
             $user->role = $role;
 
             if ($user->create($rawPassword)) {
-                $_SESSION['success_message'] = "Staff account for {$user->first_name} created successfully.";
+                $_SESSION['success_message'] = ['Staff account created', html_entity_decode((string) ($user->first_name . ' ' . $user->last_name), ENT_QUOTES, 'UTF-8')];
             } else {
                 $_SESSION['error_message'] = "Failed to create account. That username might already be taken.";
             }
@@ -92,7 +92,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
             $user->role = $role;
 
             if ($user->update()) {
-                $_SESSION['success_message'] = "Staff account updated successfully.";
+                $_SESSION['success_message'] = ['Staff account updated', html_entity_decode((string) ($user->first_name . ' ' . $user->last_name), ENT_QUOTES, 'UTF-8')];
             } else {
                 $_SESSION['error_message'] = "Failed to update account. Username may already be taken or Owner account cannot be edited.";
             }
@@ -111,7 +111,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
 
             if ($user->deactivate()) {
                 logActivity($db, 'Deactivated staff account', 'Staff account', $userId, activityRef($db, 'Staff account', $userId));
-                $_SESSION['success_message'] = "Staff account deactivated successfully.";
+                $_SESSION['success_message'] = ['Account deactivated', html_entity_decode((string) (activityRef($db, 'Staff account', $userId)), ENT_QUOTES, 'UTF-8')];
             } else {
                 $_SESSION['error_message'] = "Failed to deactivate account. Owner account cannot be deactivated.";
             }
@@ -136,7 +136,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
 
             if ($user->reactivate()) {
                 logActivity($db, 'Reactivated staff account', 'Staff account', $userId, activityRef($db, 'Staff account', $userId));
-                $_SESSION['success_message'] = "Staff account reactivated successfully.";
+                $_SESSION['success_message'] = ['Account reactivated', html_entity_decode((string) (activityRef($db, 'Staff account', $userId)), ENT_QUOTES, 'UTF-8')];
             } else {
                 $_SESSION['error_message'] = "Failed to reactivate account. Restore an archived account first; the Owner account cannot be modified here.";
             }
@@ -155,12 +155,12 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
             if ($action === 'archive') {
                 $user->archive($userId, intval($_SESSION['user_id'] ?? 0));
                 logActivity($db, 'Archived staff account', 'Staff account', $userId, activityRef($db, 'Staff account', $userId));
-                $_SESSION['success_message'] = "Staff account archived. It can no longer log in, and its records stay in DASPMS.";
+                $_SESSION['success_message'] = ['Account archived', html_entity_decode((string) (activityRef($db, 'Staff account', $userId) . ' · can no longer log in'), ENT_QUOTES, 'UTF-8')];
                 header("Location: ../views/users.php?view=archived");
             } else {
                 $user->restore($userId);
                 logActivity($db, 'Restored staff account', 'Staff account', $userId, activityRef($db, 'Staff account', $userId), 'Back in the Deactivated list; reactivate it to allow log in again.');
-                $_SESSION['success_message'] = "Staff account restored. It is in the Deactivated list; reactivate it to allow log in again.";
+                $_SESSION['success_message'] = ['Account restored', html_entity_decode((string) (activityRef($db, 'Staff account', $userId) . ' · reactivate it to allow log in'), ENT_QUOTES, 'UTF-8')];
                 header("Location: ../views/users.php?view=deactivated");
             }
             exit;
@@ -169,7 +169,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
         throw new Exception("Invalid action.");
 
     } catch (Exception $e) {
-        $_SESSION['error_message'] = "Error: " . $e->getMessage();
+        $_SESSION['error_message'] = userErrorMessage($e);
         redirectToUsers();
     }
 }

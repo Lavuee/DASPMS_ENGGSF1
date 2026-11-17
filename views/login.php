@@ -10,6 +10,14 @@ if (isLoggedIn()) {
 // One page, two modes. register.php (and register errors from the server) land here with ?panel=register.
 $signupMode = ($_GET['panel'] ?? '') === 'register';
 
+// After a sign up error: refill the form (not the password) and show field errors under the field
+$registerOld = $_SESSION['register_old'] ?? [];
+$registerErrors = $_SESSION['register_field_errors'] ?? [];
+unset($_SESSION['register_old'], $_SESSION['register_field_errors']);
+$old = function ($key) use ($registerOld) {
+    return authEscape($registerOld[$key] ?? '');
+};
+
 $css = '../assets/css/style.css?v=' . filemtime(__DIR__ . '/../assets/css/style.css');
 $authCss = '../assets/css/auth.css?v=' . filemtime(__DIR__ . '/../assets/css/auth.css');
 $authJs = '../assets/js/auth.js?v=' . filemtime(__DIR__ . '/../assets/js/auth.js');
@@ -80,26 +88,29 @@ function authBottomRow($extraClass = '') {
                     <div class="auth-row">
                         <div class="auth-field">
                             <label for="first_name" class="auth-label">First name</label>
-                            <input type="text" id="first_name" name="first_name" class="auth-input" maxlength="20" autocomplete="given-name" required data-required-message="Enter your first name.">
+                            <input type="text" id="first_name" name="first_name" class="auth-input" maxlength="20" autocomplete="given-name" required data-required-message="Enter your first name." value="<?= $old('first_name') ?>">
                         </div>
 
                         <div class="auth-field">
                             <label for="last_name" class="auth-label">Last name</label>
-                            <input type="text" id="last_name" name="last_name" class="auth-input" maxlength="20" autocomplete="family-name" required data-required-message="Enter your last name.">
+                            <input type="text" id="last_name" name="last_name" class="auth-input" maxlength="20" autocomplete="family-name" required data-required-message="Enter your last name." value="<?= $old('last_name') ?>">
                         </div>
                     </div>
 
                     <div class="auth-row">
                         <div class="auth-field">
                             <label for="email" class="auth-label">Email</label>
-                            <input type="email" id="email" name="email" class="auth-input" maxlength="255" autocomplete="email" required aria-describedby="emailHint" data-check="email">
+                            <input type="email" id="email" name="email" class="auth-input" maxlength="255" autocomplete="email" required aria-describedby="emailHint" data-check="email" value="<?= $old('email') ?>">
                             <p class="auth-hint" id="emailHint">You'll use this to log in.</p>
                         </div>
 
                         <div class="auth-field">
                             <label for="phone" class="auth-label">Contact number</label>
-                            <input type="tel" id="phone" name="phone" class="auth-input" inputmode="numeric" maxlength="11" placeholder="09XXXXXXXXX" autocomplete="tel" required aria-describedby="phoneHint" data-check="phone">
+                            <input type="tel" id="phone" name="phone" class="auth-input" inputmode="numeric" maxlength="11" placeholder="09XXXXXXXXX" autocomplete="tel" required aria-describedby="phoneHint<?= isset($registerErrors['phone']) ? ' phoneError' : '' ?>" data-check="phone" value="<?= $old('phone') ?>"<?= isset($registerErrors['phone']) ? ' aria-invalid="true"' : '' ?>>
                             <p class="auth-hint" id="phoneHint">11 digits, starting with 09.</p>
+                            <?php if (isset($registerErrors['phone'])): ?>
+                                <p class="auth-error-text" id="phoneError"><?= authEscape($registerErrors['phone']) ?></p>
+                            <?php endif; ?>
                         </div>
                     </div>
 

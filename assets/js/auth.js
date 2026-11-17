@@ -10,7 +10,7 @@
 
     const messages = {
         email: 'Enter a valid email, like juan@gmail.com.',
-        phone: 'Use 11 digits starting with 09, like 09171234567.',
+        phone: 'Incorrect contact number. Use 11 digits starting with 09.',
         password: 'Your password needs all three.',
         match: 'The passwords do not match.',
         code: 'Enter the 6-digit code from the email.',
@@ -68,13 +68,24 @@
         });
     });
 
-    // Hidden fields that send the value typed in another field (e.g. "Send a new code" uses the typed email)
-    document.querySelectorAll('[data-copy-from]').forEach(function (hidden) {
-        const source = document.getElementById(hidden.dataset.copyFrom);
+    // "Send a new code (45s)": the button stays disabled until the 60-second cooldown ends
+    document.querySelectorAll('[data-cooldown]').forEach(function (button) {
+        let left = parseInt(button.dataset.cooldown, 10) || 0;
+        const label = button.dataset.label || button.textContent;
 
-        hidden.form.addEventListener('submit', function () {
-            hidden.value = source.value.trim();
-        });
+        const tick = function () {
+            if (left > 0) {
+                button.disabled = true;
+                button.textContent = label + ' (' + left + 's)';
+                left -= 1;
+                setTimeout(tick, 1000);
+            } else {
+                button.disabled = false;
+                button.textContent = label;
+            }
+        };
+
+        tick();
     });
 
     function problemFor(input) {

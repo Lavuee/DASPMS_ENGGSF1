@@ -64,6 +64,10 @@ try {
             throw new Exception("Part is unavailable.");
         }
 
+        if (intval($part['quantity_on_hand']) <= 0) {
+            throw new Exception("This part is out of stock.");
+        }
+
         $currentCartQty = isset($_SESSION['cart'][$part_id])
             ? intval($_SESSION['cart'][$part_id]['qty'])
             : 0;

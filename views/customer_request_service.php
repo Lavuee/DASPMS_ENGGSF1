@@ -216,7 +216,7 @@ function shortText($value, $fallback = 'Service details will be confirmed by the
 
                         <div class="d-flex flex-wrap justify-content-end gap-2 mt-4">
                             <a href="customer_services.php" class="cp-btn cp-btn-line">Cancel</a>
-                            <button type="submit" class="cp-btn cp-btn-dark">Submit request</button>
+                            <button type="submit" class="cp-btn cp-btn-olive">Submit request</button>
                         </div>
                     </form>
                 <?php endif; ?>

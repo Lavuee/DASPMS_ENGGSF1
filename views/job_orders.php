@@ -250,7 +250,7 @@ $statusChips = [
     <main class="main-content sp-page" id="spMain">
 
         <?php
-        $pageActions = $canCreateJobOrders ? '<button type="button" class="cp-btn cp-btn-dark" data-sp-open="#createJobDialog">+ New job order</button>' : '';
+        $pageActions = $canCreateJobOrders ? '<button type="button" class="cp-btn cp-btn-olive" data-sp-open="#createJobDialog">+ New job order</button>' : '';
         spPageHead(
             spPortalLabel() . ' · Workshop',
             $canCreateJobOrders ? 'Job Orders' : 'Active Jobs',
@@ -597,7 +597,7 @@ $statusChips = [
 
                                     <div class="cp-modal-foot">
                                         <button type="button" class="cp-btn cp-btn-line" data-sp-close>Cancel</button>
-                                        <button type="submit" class="cp-btn cp-btn-dark">Save down payment</button>
+                                        <button type="submit" class="cp-btn cp-btn-olive">Save down payment</button>
                                     </div>
                                 </form>
                             </div>

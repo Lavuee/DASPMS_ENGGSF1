@@ -262,6 +262,73 @@ $reportTypes = [
     'inventory' => 'Inventory',
     'jobs' => 'Job status',
 ];
+
+/* =========================
+   EXCEL (CSV) DOWNLOAD: ?export=csv
+   Same filters, sections and numbers as the page. Owner-only like the page (requirePermission above).
+   Amounts are plain numbers (2 decimals, no peso sign or commas) so Excel can add them.
+========================= */
+if (($_GET['export'] ?? '') === 'csv') {
+    $csvMoney = function ($value) {
+        return number_format(floatval($value), 2, '.', '');
+    };
+
+    header('Content-Type: text/csv; charset=utf-8');
+    header('Content-Disposition: attachment; filename="' . str_replace('.pdf', '.csv', $pdfFilename) . '"');
+    header('Cache-Control: no-store');
+    echo "ï»¿"; // UTF-8 mark so Excel shows ñ and other letters correctly
+
+    $out = fopen('php://output', 'w');
+    fputcsv($out, ["Norily's Vehicle Repair Shop - " . $reportTitle]);
+    fputcsv($out, ['Date range', $rangeStart . ' to ' . $rangeEnd]);
+    fputcsv($out, ['Report', $reportTypes[$reportType] ?? 'All reports']);
+    fputcsv($out, ['Generated', date('Y-m-d H:i')]);
+
+    if ($showSales) {
+        fputcsv($out, []);
+        fputcsv($out, ['Sales and revenue', 'Amount (PHP)']);
+        fputcsv($out, ['Service revenue', $csvMoney($serviceRevenue)]);
+        fputcsv($out, ['Parts - web orders', $csvMoney($onlinePartsRevenue)]);
+        fputcsv($out, ['Parts - POS sales', $csvMoney($posRevenue)]);
+        fputcsv($out, ['Grand total', $csvMoney($grandTotal)]);
+
+        fputcsv($out, []);
+        fputcsv($out, ['Transactions', 'Count']);
+        fputcsv($out, ['Invoice payments', $paymentCount]);
+        fputcsv($out, ['POS sales', $posSalesCount]);
+        fputcsv($out, ['Jobs completed', intval($jobsCompleted)]);
+        fputcsv($out, ['Total transactions', $transactionCount]);
+
+        fputcsv($out, []);
+        fputcsv($out, ['Payment method', 'Amount (PHP)']);
+        foreach ($methodTotals as $method => $total) {
+            fputcsv($out, [$method, $csvMoney($total)]);
+        }
+    }
+
+    if ($showJobs) {
+        fputcsv($out, []);
+        fputcsv($out, ['Job status', 'Jobs']);
+        fputcsv($out, ['Pending', intval($pendingJobs)]);
+        fputcsv($out, ['In progress', intval($inProgressJobs)]);
+        fputcsv($out, ['Ready for pickup', intval($readyJobs)]);
+        fputcsv($out, ['Completed', intval($completedJobs)]);
+        fputcsv($out, ['Cancelled', intval($cancelledJobs)]);
+    }
+
+    if ($showInventory) {
+        fputcsv($out, []);
+        fputcsv($out, ['Part', 'Current stock', 'Low stock alert', 'Status']);
+        foreach ($stockList as $item) {
+            $qty = intval($item['quantity_on_hand']);
+            $status = $qty <= 0 ? 'Out of stock' : ($qty <= intval($item['low_stock_threshold']) ? 'Low stock' : 'In stock');
+            fputcsv($out, [html_entity_decode($item['part_name'], ENT_QUOTES, 'UTF-8'), $qty, intval($item['low_stock_threshold']), $status]);
+        }
+    }
+
+    fclose($out);
+    exit;
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -325,6 +392,7 @@ $reportTypes = [
                 <div class="sp-report-actions">
                     <button type="button" class="cp-btn cp-btn-line" onclick="window.print()">Print</button>
                     <button type="button" class="cp-btn cp-btn-line" id="downloadPdfBtn">Download PDF</button>
+                    <a href="<?= cpEscape(reportUrl($filter, $reportType, $rangeStart, $rangeEnd) . '&export=csv') ?>" class="cp-btn cp-btn-line">Download Excel (CSV)</a>
                 </div>
             </form>
 

@@ -223,17 +223,18 @@ class Vehicle {
         return $stmt->execute();
     }
 
+    // Only an Inactive vehicle can be archived (deactivate first, same as customers and staff)
     public function archive() {
         $query = "UPDATE " . $this->table_name . "
                   SET status = 'Archived',
                       archived_at = NOW()
-                  WHERE vehicle_id = :vehicle_id";
+                  WHERE vehicle_id = :vehicle_id AND status = 'Inactive'";
 
         $stmt = $this->conn->prepare($query);
         $this->vehicle_id = intval($this->vehicle_id);
         $stmt->bindParam(":vehicle_id", $this->vehicle_id, PDO::PARAM_INT);
 
-        return $stmt->execute();
+        return $stmt->execute() && $stmt->rowCount() > 0;
     }
 }
 ?>

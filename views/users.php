@@ -120,7 +120,7 @@ $staffDialogs = '';
     <main class="main-content sp-page" id="spMain">
 
         <?php
-        $pageActions = '<button type="button" class="cp-btn cp-btn-dark" data-sp-open="#addStaffDialog">+ Register staff</button>';
+        $pageActions = '<button type="button" class="cp-btn cp-btn-olive" data-sp-open="#addStaffDialog">+ Register staff</button>';
         spPageHead(
             spPortalLabel() . ' · Owner',
             'Staff Accounts',

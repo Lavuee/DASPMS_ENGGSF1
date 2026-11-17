@@ -5,6 +5,7 @@ requirePermission('billing.manage');
 
 require_once '../config/Database.php';
 require_once '../includes/staff_ui.php';
+require_once '../includes/csv_export.php';
 
 $db = (new Database())->getConnection();
 
@@ -17,6 +18,9 @@ $query = "
         i.amount_paid,
         i.balance_due,
         i.payment_status,
+        i.date_issued,
+        i.due_date,
+        i.is_voided,
         c.first_name,
         c.last_name,
         jo.job_order_number,
@@ -44,6 +48,57 @@ foreach ($invoices as $invoice) {
 function historyStatusKey($status) {
     return strtolower(str_replace(' ', '', (string) $status));
 }
+
+/* ---- Download Excel (CSV): the invoices on screen (same status chip, type and search) ---- */
+if (csvWanted()) {
+    $filters = csvFilters();
+    $out = csvOpen('DASPMS-Invoices-' . date('Y-m-d') . '.csv');
+
+    fputcsv($out, ["Norily's Vehicle Repair Shop - Invoice History"]);
+    fputcsv($out, ['Filters', csvFilterLine($filters, ['paid' => 'Paid', 'partial' => 'Partial', 'notpaid' => 'Not paid'])]);
+    fputcsv($out, ['Downloaded', date('Y-m-d H:i')]);
+    fputcsv($out, []);
+    fputcsv($out, ['Invoice no.', 'Date issued', 'Due date', 'Customer', 'Type', 'Reference', 'Total (PHP)', 'Paid (PHP)', 'Balance (PHP)', 'Status']);
+
+    $sum = ['total' => 0, 'paid' => 0, 'balance' => 0];
+    $rows = 0;
+    foreach ($invoices as $invoice) {
+        $status = $invoice['payment_status'];
+        $reference = $invoice['invoice_type'] === 'Service' ? $invoice['job_order_number'] : 'PO-' . $invoice['part_order_id'];
+        $customerName = $invoice['first_name'] . ' ' . $invoice['last_name'];
+        $searchText = $invoice['invoice_number'] . ' ' . $customerName . ' ' . $invoice['invoice_type'] . ' ' . $reference . ' ' . $status;
+
+        if (!csvFilterMatches($filters, $searchText, $invoice['invoice_type'], [historyStatusKey($status)])) {
+            continue;
+        }
+
+        $voided = intval($invoice['is_voided'] ?? 0) === 1;
+        fputcsv($out, [
+            $invoice['invoice_number'],
+            csvDate($invoice['date_issued']),
+            csvDate($invoice['due_date']),
+            csvText($customerName),
+            $invoice['invoice_type'],
+            $reference,
+            csvMoney($invoice['total_amount']),
+            csvMoney($invoice['amount_paid']),
+            csvMoney($invoice['balance_due']),
+            $voided ? 'Voided' : $status,
+        ]);
+        $rows++;
+
+        if (!$voided) {
+            $sum['total'] += floatval($invoice['total_amount']);
+            $sum['paid'] += floatval($invoice['amount_paid']);
+            $sum['balance'] += floatval($invoice['balance_due']);
+        }
+    }
+
+    fputcsv($out, []);
+    fputcsv($out, ['Totals (' . $rows . ' invoice' . ($rows === 1 ? '' : 's') . ', voided not counted)', '', '', '', '', '', csvMoney($sum['total']), csvMoney($sum['paid']), csvMoney($sum['balance']), '']);
+    fclose($out);
+    exit;
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -65,7 +120,8 @@ function historyStatusKey($status) {
     <main class="main-content sp-page" id="spMain">
 
         <?php
-        $pageActions = '<a href="billing.php" class="cp-btn cp-btn-line">Billing &amp; invoices</a>';
+        $pageActions = '<a href="invoice_history.php?export=csv" class="cp-btn cp-btn-line" data-sp-export>Download Excel (CSV)</a>'
+            . '<a href="billing.php" class="cp-btn cp-btn-line">Billing &amp; invoices</a>';
         spPageHead(
             spPortalLabel() . ' · Counter',
             'Invoice History',
@@ -104,7 +160,7 @@ function historyStatusKey($status) {
                     <th scope="col">Customer</th>
                     <th scope="col">Type</th>
                     <th scope="col">Reference</th>
-                    <th scope="col">Amount</th>
+                    <th scope="col">Balance</th>
                     <th scope="col">Status</th>
                     <th scope="col"><span class="visually-hidden">Open</span></th>
                 </tr>
@@ -132,10 +188,16 @@ function historyStatusKey($status) {
                                 <?php endif; ?>
                             </div>
                         </td>
-                        <td data-label="Amount">
+                        <td data-label="Balance">
+                            <?php // Same layout as Billing: the balance first, total and paid underneath ?>
                             <div>
-                                <span class="sp-amount">Total <strong><?= cpMoney($invoice['total_amount']) ?></strong></span>
-                                <span class="sp-amount">Paid <?= cpMoney($invoice['amount_paid']) ?> · Balance <?= cpMoney($invoice['balance_due']) ?></span>
+                                <?php if ($status === 'Paid'): ?>
+                                    <span class="sp-balance"><?= cpMoney(0) ?></span>
+                                    <span class="cp-cell-sub">Paid in full · <?= cpMoney($invoice['total_amount']) ?></span>
+                                <?php else: ?>
+                                    <span class="sp-balance"><?= cpMoney($invoice['balance_due']) ?></span>
+                                    <span class="cp-cell-sub">of <?= cpMoney($invoice['total_amount']) ?> · <?= cpMoney($invoice['amount_paid']) ?> paid</span>
+                                <?php endif; ?>
                             </div>
                         </td>
                         <td data-label="Status"><?= cpBadge($status) ?></td>

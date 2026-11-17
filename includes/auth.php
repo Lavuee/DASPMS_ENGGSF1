@@ -284,3 +284,19 @@ enforceSessionPolicies();
 verifyPostRequest();
 
 require_once __DIR__ . '/rbac.php';
+
+/*
+    The message to show the user for a caught error.
+    - Our own checks (throw new Exception("...")) already say what to fix, so they are shown as they are,
+      without a "System Error:" label.
+    - Database problems (PDOException) can expose table details, so the user sees a plain message and the
+      details go to the PHP error log.
+*/
+function userErrorMessage(Throwable $e) {
+    if ($e instanceof PDOException) {
+        error_log('DASPMS DB ERROR: ' . $e->getMessage());
+        return 'Something went wrong. Please try again.';
+    }
+
+    return $e->getMessage();
+}

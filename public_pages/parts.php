@@ -69,7 +69,7 @@ if (isLoggedIn()) {
 
 <style>
     .parts-page {
-        background: #eeeae2;
+        background: var(--paper);
         min-height: 100vh;
     }
 
@@ -184,10 +184,22 @@ if (isLoggedIn()) {
         color: var(--ink);
     }
 
-    /* Active filter: hand-drawn style oval around the label */
+    /* Active filter: the same hand-drawn burnt orange oval as the customer portal (assets/js/customer-portal.js) */
+    .category-chip {
+        position: relative;
+    }
+
     .category-chip.active {
         color: var(--ink);
-        border-color: var(--ink);
+    }
+
+    /* drawn a little larger than the label so the line never touches the letters */
+    .category-chip.active::after {
+        content: "";
+        position: absolute;
+        inset: -3px -8px;
+        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 40' preserveAspectRatio='none'%3E%3Cpath d='M14 9 C 32 2, 78 2, 93 12 C 101 19, 95 31, 74 35 C 52 39, 18 38, 7 29 C 0 22, 5 12, 21 7' fill='none' stroke='%23D9541E' stroke-width='1.3' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+        pointer-events: none;
     }
 
     .parts-search-box {
@@ -207,7 +219,7 @@ if (isLoggedIn()) {
     }
 
     .parts-search-wrap:focus-within {
-        box-shadow: 0 0 0 3px rgba(94, 107, 52, 0.2);
+        box-shadow: 0 0 0 3px rgba(184, 68, 26, 0.2);
     }
 
     .parts-search-label {
@@ -292,7 +304,7 @@ if (isLoggedIn()) {
     }
 
     .parts-category-title {
-        color: #26241f;
+        color: var(--ink);
         font-size: 0.88rem;
         font-weight: 900;
         text-transform: uppercase;
@@ -301,7 +313,7 @@ if (isLoggedIn()) {
     }
 
     .parts-category-count {
-        color: #5e5a51;
+        color: var(--ink-2);
         font-size: 0.82rem;
         font-weight: 800;
     }
@@ -327,7 +339,7 @@ if (isLoggedIn()) {
 
     .part-card:hover {
         transform: translateY(-3px);
-        border-color: rgba(94, 107, 52, 0.50);
+        border-color: rgba(184, 68, 26, 0.50);
         background: rgba(255, 255, 255, 0.12);
     }
 
@@ -363,7 +375,7 @@ if (isLoggedIn()) {
 
     .part-name {
         width: 100%;
-        color: #26241f;
+        color: var(--ink);
         font-size: 1rem;
         font-weight: 900;
         text-transform: uppercase;
@@ -373,7 +385,7 @@ if (isLoggedIn()) {
     }
 
     .part-category-label {
-        color: #5e6b34;
+        color: var(--accent);
         font-size: 0.72rem;
         font-weight: 900;
         text-transform: uppercase;
@@ -382,7 +394,7 @@ if (isLoggedIn()) {
     }
 
     .part-desc {
-        color: #5e5a51;
+        color: var(--ink-2);
         font-size: 0.82rem;
         font-weight: 600;
         line-height: 1.5;
@@ -398,7 +410,7 @@ if (isLoggedIn()) {
     .part-details-btn {
         border: 1px solid rgba(38, 36, 31, 0.12);
         background: rgba(255, 255, 255, 0.42);
-        color: #26241f;
+        color: var(--ink);
         border-radius: 999px;
         padding: 0.5rem 0.95rem;
         font-size: 0.78rem;
@@ -410,9 +422,9 @@ if (isLoggedIn()) {
     }
 
     .part-details-btn:hover {
-        background: #5e6b34;
-        border-color: #5e6b34;
-        color: #f8f6f1;
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--sheet);
     }
 
     .parts-no-results,
@@ -421,7 +433,7 @@ if (isLoggedIn()) {
         border-bottom: 1px solid rgba(38, 36, 31, 0.10);
         padding: 3rem 1rem;
         text-align: center;
-        color: #5e5a51;
+        color: var(--ink-2);
         background: transparent;
         margin-top: 1rem;
         font-size: 0.92rem;

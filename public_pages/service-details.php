@@ -203,7 +203,7 @@ if ($selectedService) {
     }
 
     .service-thumb.active {
-        border-color: var(--ink);
+        border-color: var(--accent-bright); /* burnt orange frame on the photo being shown */
     }
 
     .service-thumb img {
@@ -391,6 +391,19 @@ if ($selectedService) {
 
     .service-action:hover {
         background: var(--ink);
+        color: var(--sheet);
+    }
+
+    /* Main action on the page: solid burnt orange */
+    .service-action.is-primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--sheet);
+    }
+
+    .service-action.is-primary:hover {
+        background: var(--accent-dark);
+        border-color: var(--accent-dark);
         color: var(--sheet);
     }
 
@@ -615,11 +628,11 @@ if ($selectedService) {
                     </div>
 
                     <?php if (can('service_requests.submit')): ?>
-                        <a href="../views/customer_request_service.php?service_id=<?= urlencode($selectedService['service_id']) ?>" class="service-action">Request this service</a>
+                        <a href="../views/customer_request_service.php?service_id=<?= urlencode($selectedService['service_id']) ?>" class="service-action is-primary">Request this service</a>
                     <?php elseif (isLoggedIn()): ?>
                         <a href="../views/<?= dashboardForRole($_SESSION['role'] ?? '') ?>" class="service-action">Go to dashboard</a>
                     <?php else: ?>
-                        <a href="../views/login.php" class="service-action">Log in to request</a>
+                        <a href="../views/login.php" class="service-action is-primary">Log in to request</a>
                     <?php endif; ?>
 
                     <p class="service-note">

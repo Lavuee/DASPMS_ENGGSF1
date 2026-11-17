@@ -271,6 +271,12 @@ $faqs = [
             transform: rotate(45deg) scale(0.85);
         }
 
+        /* the question being read gets the burnt orange x */
+        .faq-item[open] .faq-icon::before,
+        .faq-item[open] .faq-icon::after {
+            background: var(--accent-bright);
+        }
+
         .faq-answer {
             color: var(--ink-2);
             font-size: 0.9rem;

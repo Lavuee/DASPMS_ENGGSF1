@@ -5,7 +5,6 @@ requirePermission('pos.use');
 
 require_once '../config/Database.php';
 require_once '../models/Part.php';
-require_once '../models/Customer.php';
 require_once '../models/POS.php';
 require_once '../includes/staff_ui.php';
 
@@ -15,7 +14,6 @@ $db = $database->getConnection();
 $stmtParts = (new Part($db))->readAll();
 $partsData = $stmtParts->fetchAll(PDO::FETCH_ASSOC);
 
-$stmtCustomers = (new Customer($db))->readAll();
 $stmtHistory = (new POS($db))->readRecent();
 $recentSales = $stmtHistory->fetchAll(PDO::FETCH_ASSOC);
 
@@ -92,15 +90,14 @@ $canVoid = can('pos.void'); // Owner only
 
                         <div id="registeredCustomerBox" hidden>
                             <div class="sp-field">
-                                <label for="customerId">Registered customer <span class="sp-req">*</span></label>
-                                <select name="customer_id" class="cp-input" id="customerId">
-                                    <option value="">Select registered customer</option>
-                                    <?php while ($cRow = $stmtCustomers->fetch(PDO::FETCH_ASSOC)): ?>
-                                        <option value="<?php echo intval($cRow['customer_id']); ?>">
-                                            <?php echo htmlspecialchars($cRow['last_name'] . ', ' . $cRow['first_name']); ?>
-                                        </option>
-                                    <?php endwhile; ?>
-                                </select>
+                                <?php // The cashier types the email the customer registered with; the server confirms the account ?>
+                                <label for="customerEmail">Customer's registered email <span class="sp-req">*</span></label>
+                                <div class="sp-lookup">
+                                    <input type="email" id="customerEmail" class="cp-input" maxlength="255" placeholder="customer@email.com" autocomplete="off">
+                                    <button type="button" class="cp-btn cp-btn-line cp-btn-sm" id="customerCheckBtn">Check</button>
+                                </div>
+                                <input type="hidden" name="customer_id" id="customerId" value="">
+                                <p class="sp-lookup-result" id="customerLookupResult" aria-live="polite"></p>
                             </div>
                         </div>
 
@@ -111,7 +108,7 @@ $canVoid = can('pos.void'); // Owner only
                             </div>
                             <div class="sp-field">
                                 <label for="walkinContactNumber">Contact number</label>
-                                <input type="text" name="walkin_contact_number" id="walkinContactNumber" class="cp-input" placeholder="09XXXXXXXXX" maxlength="30" inputmode="tel">
+                                <input type="text" name="walkin_contact_number" id="walkinContactNumber" class="cp-input" placeholder="09XXXXXXXXX" maxlength="11" inputmode="numeric" pattern="09[0-9]{9}" autocomplete="off">
                             </div>
                             <div class="sp-field sp-span">
                                 <label for="walkinAddress">Address or note</label>
@@ -162,7 +159,7 @@ $canVoid = can('pos.void'); // Owner only
                     <p class="cp-hint" id="referenceNote">Required for GCash, Bank Transfer and Cheque.</p>
                 </div>
 
-                <button type="submit" class="cp-btn cp-btn-dark sp-submit">Process payment</button>
+                <button type="submit" class="cp-btn cp-btn-olive sp-submit">Process payment</button>
             </aside>
         </form>
 
@@ -408,14 +405,81 @@ function toggleCustomerFields() {
     if (checkedValue('customer_type') === 'Registered') {
         registeredBox.hidden = false;
         walkinFields.hidden = true;
-        customerId.required = true;
     } else {
         registeredBox.hidden = true;
         walkinFields.hidden = false;
-        customerId.required = false;
         customerId.value = '';
     }
 }
+
+// Registered customer: look the account up by email (controllers/CustomerLookupController.php)
+const customerEmail = document.getElementById('customerEmail');
+const customerLookupResult = document.getElementById('customerLookupResult');
+
+function showLookup(message, tone) {
+    customerLookupResult.textContent = message;
+    customerLookupResult.className = 'sp-lookup-result' + (tone ? ' is-' + tone : '');
+}
+
+function checkCustomerEmail() {
+    const email = customerEmail.value.trim().toLowerCase();
+    document.getElementById('customerId').value = '';
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showLookup('');
+        cpFieldError(customerEmail, 'Enter the email the customer registered with.');
+        return;
+    }
+
+    showLookup('Checking…');
+    fetch('../controllers/CustomerLookupController.php?email=' + encodeURIComponent(email), { credentials: 'same-origin' })
+        .then(response => {
+            // 403: no longer logged in as staff (session expired, ended for security, or another account logged in)
+            if (response.status === 403) return { found: false, reason: 'forbidden' };
+            if (!response.ok) throw new Error('lookup failed');
+            return response.json();
+        })
+        .then(data => {
+            if (customerEmail.value.trim().toLowerCase() !== email) return; // the email changed while checking
+            if (data.found) {
+                document.getElementById('customerId').value = data.customer_id;
+                const who = data.name + (data.contact ? ' · ' + data.contact : '');
+                if (data.verified) {
+                    showLookup('✓ Account found: ' + who, 'ok');
+                } else {
+                    showLookup('Account found (' + who + '), but the email is not verified yet.', 'warn');
+                }
+            } else if (data.reason === 'forbidden') {
+                showLookup('Your session ended. Please refresh the page and log in again.', 'bad');
+            } else if (data.reason === 'error') {
+                showLookup('Could not check the email right now. Please try again.', 'bad');
+            } else if (data.reason === 'invalid') {
+                showLookup('');
+                cpFieldError(customerEmail, 'Enter the email the customer registered with.');
+            } else {
+                showLookup('No account uses this email. Use Walk-in, or ask the customer to register.', 'bad');
+            }
+        })
+        .catch(() => showLookup('Could not check the email right now. Please try again.', 'bad'));
+}
+
+document.getElementById('customerCheckBtn').addEventListener('click', checkCustomerEmail);
+customerEmail.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') {
+        e.preventDefault(); // check the email, do not submit the sale
+        checkCustomerEmail();
+    }
+});
+customerEmail.addEventListener('input', function () {
+    document.getElementById('customerId').value = '';
+    showLookup('');
+});
+
+// Walk-in contact number: digits only, 11 max
+document.getElementById('walkinContactNumber').addEventListener('input', function () {
+    const digits = this.value.replace(/\D/g, '').slice(0, 11);
+    if (this.value !== digits) this.value = digits;
+});
 
 function toggleReferenceField() {
     const reference = document.getElementById('referenceNumber');
@@ -440,7 +504,14 @@ document.getElementById('posForm').addEventListener('submit', function (e) {
 
     if (checkedValue('customer_type') === 'Registered' && customerId === '') {
         e.preventDefault();
-        cpFieldError(document.getElementById('customerId'), 'Select a registered customer.');
+        cpFieldError(customerEmail, "Check the customer's email first.");
+        return;
+    }
+
+    const walkinContact = document.getElementById('walkinContactNumber').value.trim();
+    if (checkedValue('customer_type') === 'Walk-in' && walkinContact !== '' && !/^09\d{9}$/.test(walkinContact)) {
+        e.preventDefault();
+        cpFieldError(document.getElementById('walkinContactNumber'), 'Incorrect contact number. Use 11 digits starting with 09.');
         return;
     }
 

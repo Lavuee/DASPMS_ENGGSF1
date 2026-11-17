@@ -359,6 +359,38 @@
         input.__cpError = null;
     }
 
+    // Vehicle year fields ([data-year]): digits only while typing, 4-digit year 1950 to next year on submit
+    document.addEventListener('input', function (e) {
+        const input = e.target;
+        if (!input.matches || !input.matches('input[data-year]')) return;
+        const digits = input.value.replace(/\D/g, '').slice(0, 4);
+        if (input.value !== digits) input.value = digits;
+    });
+
+    // Forms without novalidate stop at the browser check first: show our message there too
+    document.addEventListener('invalid', function (e) {
+        const input = e.target;
+        if (!input.matches || !input.matches('input[data-year]')) return;
+        e.preventDefault();
+        window.cpFieldError(input, 'Enter a 4-digit year, like 2018.');
+    }, true);
+
+    window.addEventListener('submit', function (e) {
+        const form = e.target;
+        if (!form.querySelectorAll) return;
+        const maxYear = new Date().getFullYear() + 1;
+        const bad = Array.from(form.querySelectorAll('input[data-year]')).find(function (input) {
+            const value = input.value.trim();
+            if (value === '' && !input.required) return false;
+            return !/^\d{4}$/.test(value) || +value < 1950 || +value > maxYear;
+        });
+        if (bad) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            window.cpFieldError(bad, 'Enter a 4-digit year, like 2018.');
+        }
+    }, true);
+
     window.cpFieldError = function (input, message) {
         if (!input) return;
         clearFieldError(input);
@@ -397,8 +429,9 @@
 })();
 
 /* ---------- Pop-up message (Shopee style) ----------
-   cpToast(true, 'Added to cart', '1 × Switches')   centred box with a check, closes by itself after 1.5s
-   cpToast(false, 'Quantity exceeds available stock.') same box with a cross, stays 2.5s
+   cpToast(true, 'Added to cart', '1 × Switches')   centred box with a check, closes by itself after 2.5s
+   cpToast(false, 'Quantity exceeds available stock.') same box with a cross, stays 3.5s
+   Every success_message from a controller also shows here (cpFlash in includes/customer_ui.php).
    Pages can also queue one for page load: <div data-cp-toast data-ok="1" data-title="..." data-detail="..."> */
 (function () {
     let box = null;
@@ -427,10 +460,45 @@
         timer = setTimeout(function () {
             box.classList.remove('is-shown');
             timer = setTimeout(function () { box.hidden = true; }, 250);
-        }, ok ? 1500 : 2500);
+        }, ok ? 2500 : 3500);
     };
 
+    // "Done" pop-up after a finished transaction (printed by cpDonePopup in includes/customer_ui.php)
+    function showDone() {
+        const done = document.querySelector('[data-cp-done]');
+        if (!done) return;
+        document.body.appendChild(done); // above every page layer
+        const opener = document.activeElement;
+
+        function close() {
+            done.hidden = true;
+            document.documentElement.classList.remove('cp-locked');
+            document.removeEventListener('keydown', onKey);
+            if (opener && opener.focus) opener.focus();
+        }
+
+        function onKey(e) {
+            if (e.key === 'Escape') close();
+        }
+
+        done.hidden = false;
+        document.documentElement.classList.add('cp-locked');
+        done.querySelectorAll('[data-cp-done-close]').forEach(function (b) { b.addEventListener('click', close); });
+        done.addEventListener('click', function (e) { if (e.target === done) close(); });
+        document.addEventListener('keydown', onKey);
+
+        // The receipt opens in the staff document viewer, so the pop-up steps aside first
+        const primary = done.querySelector('[data-cp-done-primary]');
+        if (primary) {
+            primary.addEventListener('click', close);
+            primary.focus();
+        } else {
+            done.querySelector('.cp-done-actions [data-cp-done-close]').focus();
+        }
+    }
+
     function showQueued() {
+        showDone();
         const queued = document.querySelector('[data-cp-toast]');
         if (!queued) return;
         window.cpToast(queued.dataset.ok === '1', queued.dataset.title, queued.dataset.detail);

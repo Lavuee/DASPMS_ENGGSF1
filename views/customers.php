@@ -131,7 +131,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
                 $address !== '' ? $address : 'no address provided'
             ]);
 
-            $_SESSION['success_message'] = "Customer added successfully.";
+            $_SESSION['success_message'] = ['Customer added', html_entity_decode((string) ($first_name . ' ' . $last_name), ENT_QUOTES, 'UTF-8')];
             redirectToCustomers('Active');
         }
 
@@ -189,7 +189,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
                 $customer_id
             ]);
 
-            $_SESSION['success_message'] = "Customer record updated successfully.";
+            $_SESSION['success_message'] = ['Customer updated', html_entity_decode((string) ($first_name . ' ' . $last_name), ENT_QUOTES, 'UTF-8')];
             redirectToCustomers($current_filter);
         }
 
@@ -216,7 +216,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
             $stmtDeactivate->execute([$customer_id]);
 
             logActivity($db, 'Deactivated customer', 'Customer', $customer_id, activityRef($db, 'Customer', $customer_id));
-            $_SESSION['success_message'] = "Customer profile deactivated successfully.";
+            $_SESSION['success_message'] = ['Customer deactivated', html_entity_decode((string) (activityRef($db, 'Customer', $customer_id)), ENT_QUOTES, 'UTF-8')];
             redirectToCustomers($current_filter);
         }
 
@@ -232,6 +232,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
                 throw new Exception("Invalid customer record.");
             }
 
+            // From Archived this is "Restore"; from Inactive it is "Reactivate"
+            $stmtWas = $db->prepare("SELECT status FROM customer WHERE customer_id = ?");
+            $stmtWas->execute([$customer_id]);
+            $wasArchived = $stmtWas->fetchColumn() === 'Archived';
+
             $stmtReactivate = $db->prepare("
                 UPDATE customer
                 SET
@@ -243,7 +248,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
             $stmtReactivate->execute([$customer_id]);
 
             logActivity($db, 'Reactivated customer', 'Customer', $customer_id, activityRef($db, 'Customer', $customer_id));
-            $_SESSION['success_message'] = "Customer profile reactivated successfully.";
+            $_SESSION['success_message'] = [$wasArchived ? 'Customer restored' : 'Customer reactivated', html_entity_decode((string) (activityRef($db, 'Customer', $customer_id)), ENT_QUOTES, 'UTF-8')];
             redirectToCustomers($current_filter);
         }
 
@@ -264,17 +269,21 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
                 SET
                     status = 'Archived',
                     archived_at = NOW()
-                WHERE customer_id = ?
+                WHERE customer_id = ? AND status = 'Inactive'
             ");
             $stmtArchive->execute([$customer_id]);
 
+            if ($stmtArchive->rowCount() === 0) {
+                throw new Exception("Deactivate this customer first, then archive it.");
+            }
+
             logActivity($db, 'Archived customer', 'Customer', $customer_id, activityRef($db, 'Customer', $customer_id));
-            $_SESSION['success_message'] = "Customer profile archived successfully.";
+            $_SESSION['success_message'] = ['Customer archived', html_entity_decode((string) (activityRef($db, 'Customer', $customer_id)), ENT_QUOTES, 'UTF-8')];
             redirectToCustomers($current_filter);
         }
 
     } catch (Exception $e) {
-        $_SESSION['error_message'] = "Error: " . $e->getMessage();
+        $_SESSION['error_message'] = userErrorMessage($e);
         redirectToCustomers($statusFilter);
     }
 }
@@ -337,16 +346,24 @@ foreach ($customers as $customer) {
 }
 
 // Owner-only status button (deactivate / reactivate / archive / restore), confirmed in a popup
+/*
+    Deactivate / Reactivate / Archive / Restore live in the Edit popup (like Vehicles, Parts and Suppliers).
+    Each customer gets hidden forms (collected in $customerStatusForms) and a <template> of buttons
+    that the Edit popup copies into its footer for that customer.
+*/
 function customerStatusForm($action, $customerId, $label, $message, $danger, $statusFilter) {
-    return '<form method="POST" data-cp-confirm="' . cpEscape($message) . '" data-cp-confirm-title="' . cpEscape($label) . ' customer?"'
+    $formId = 'cust-' . $action . '-' . intval($customerId);
+    $form = '<form method="POST" id="' . $formId . '" hidden data-cp-confirm="' . cpEscape($message) . '" data-cp-confirm-title="' . cpEscape($label) . ' customer?"'
         . ' data-cp-confirm-yes="' . cpEscape($label) . '" data-cp-confirm-no="Go back"' . ($danger ? '' : ' data-cp-confirm-tone="dark"') . '>'
         . csrfField()
         . '<input type="hidden" name="action" value="' . cpEscape($action) . '">'
         . '<input type="hidden" name="customer_id" value="' . intval($customerId) . '">'
         . '<input type="hidden" name="current_filter" value="' . cpEscape($statusFilter) . '">'
-        . '<button type="submit" class="cp-btn cp-btn-line cp-btn-sm' . ($danger ? ' sp-btn-cancel' : '') . '">' . cpEscape($label) . '</button>'
         . '</form>';
+    $button = '<button type="submit" form="' . $formId . '" class="cp-btn cp-btn-line' . ($danger ? ' sp-btn-cancel' : '') . '">' . cpEscape($label) . '</button>';
+    return [$form, $button];
 }
+$customerStatusForms = '';
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -368,7 +385,7 @@ function customerStatusForm($action, $customerId, $label, $message, $danger, $st
     <main class="main-content sp-page" id="spMain">
 
         <?php
-        $pageActions = '<button type="button" class="cp-btn cp-btn-dark" data-sp-open="#addCustomerDialog">+ Add walk-in customer</button>';
+        $pageActions = '<button type="button" class="cp-btn cp-btn-olive" data-sp-open="#addCustomerDialog">+ Add walk-in customer</button>';
         spPageHead(
             spPortalLabel() . ' · Records',
             'Customers',
@@ -384,7 +401,7 @@ function customerStatusForm($action, $customerId, $label, $message, $danger, $st
                     <input type="search" id="customerSearchInput" class="cp-input" data-sp-search placeholder="Search name, contact or email" aria-label="Search name, contact or email" autocomplete="off">
                 </div>
                 <select class="cp-input" data-sp-type aria-label="Status">
-                    <option value="all">All statuses</option>
+                    <option value="all">All statuses (<?= $totalCustomers ?>)</option>
                     <option value="Active">Active (<?= $statusCounts['Active'] ?>)</option>
                     <option value="Inactive">Inactive (<?= $statusCounts['Inactive'] ?>)</option>
                     <option value="Archived">Archived (<?= $statusCounts['Archived'] ?>)</option>
@@ -452,16 +469,21 @@ function customerStatusForm($action, $customerId, $label, $message, $danger, $st
                                 <?php if ($canCreateJobs && $status === 'Active' && !empty($activeVehicleCounts[$customerId])): ?>
                                     <a href="job_orders.php?new=1&amp;customer=<?= $customerId ?>" class="cp-btn cp-btn-line cp-btn-sm">New job</a>
                                 <?php endif; ?>
-                                <?php if ($isOwner): ?>
-                                    <?php if ($status === 'Active'): ?>
-                                        <?= customerStatusForm('deactivate_customer', $customerId, 'Deactivate', 'The customer is set to Inactive. Their history is kept and you can reactivate them later.', true, $statusFilter) ?>
-                                    <?php elseif ($status === 'Inactive'): ?>
-                                        <?= customerStatusForm('reactivate_customer', $customerId, 'Reactivate', 'The customer becomes Active again.', false, $statusFilter) ?>
-                                        <?= customerStatusForm('archive_customer', $customerId, 'Archive', 'Archiving keeps all past records but takes the customer out of active use.', true, $statusFilter) ?>
-                                    <?php elseif ($status === 'Archived'): ?>
-                                        <?= customerStatusForm('reactivate_customer', $customerId, 'Restore', 'The archived customer becomes Active again.', false, $statusFilter) ?>
-                                    <?php endif; ?>
-                                <?php endif; ?>
+                                <?php
+                                if ($isOwner) {
+                                    $statusActions = [];
+                                    if ($status === 'Active') {
+                                        $statusActions[] = customerStatusForm('deactivate_customer', $customerId, 'Deactivate', 'The customer is set to Inactive. Their history is kept and you can reactivate them later.', true, $statusFilter);
+                                    } elseif ($status === 'Inactive') {
+                                        $statusActions[] = customerStatusForm('reactivate_customer', $customerId, 'Reactivate', 'The customer becomes Active again.', false, $statusFilter);
+                                        $statusActions[] = customerStatusForm('archive_customer', $customerId, 'Archive', 'Archiving keeps all past records but takes the customer out of active use.', true, $statusFilter);
+                                    } elseif ($status === 'Archived') {
+                                        $statusActions[] = customerStatusForm('reactivate_customer', $customerId, 'Restore', 'The archived customer becomes Active again.', false, $statusFilter);
+                                    }
+                                    $customerStatusForms .= implode('', array_column($statusActions, 0))
+                                        . '<template id="custStatus' . $customerId . '">' . implode('', array_column($statusActions, 1)) . '</template>';
+                                }
+                                ?>
                             </div>
                         </td>
                     </tr>
@@ -582,7 +604,8 @@ function customerStatusForm($action, $customerId, $label, $message, $danger, $st
                 <p class="cp-hint" style="margin-top: 16px">Login details aren't changed here.</p>
             </div>
 
-            <div class="cp-modal-foot">
+            <div class="cp-modal-foot sp-foot-split">
+                <div class="sp-foot-left" id="editCustomerStatus"></div>
                 <button type="button" class="cp-btn cp-btn-line" data-sp-close>Cancel</button>
                 <button type="submit" class="cp-btn cp-btn-dark">Save changes</button>
             </div>
@@ -590,12 +613,20 @@ function customerStatusForm($action, $customerId, $label, $message, $danger, $st
     </div>
 </div>
 
+<?= $customerStatusForms ?>
+
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script>
 document.getElementById('editCustomerDialog').addEventListener('sp:open', function (event) {
     const btn = event.detail.trigger;
     if (!btn) return;
     document.getElementById('edit_customer_id').value = btn.dataset.customerId || '';
+
+    // Deactivate / Reactivate / Archive / Restore buttons for this customer (Owner only)
+    const statusSlot = document.getElementById('editCustomerStatus');
+    const statusTemplate = document.getElementById('custStatus' + (btn.dataset.customerId || ''));
+    statusSlot.innerHTML = '';
+    if (statusTemplate) statusSlot.appendChild(statusTemplate.content.cloneNode(true));
     document.getElementById('edit_customer_name').textContent = btn.dataset.name || '';
     document.getElementById('edit_first_name').value = btn.dataset.firstName || '';
     document.getElementById('edit_middle_name').value = btn.dataset.middleName || '';

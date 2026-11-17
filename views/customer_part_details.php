@@ -258,6 +258,9 @@ function displayMultiline($value, $fallback = 'No information available.')
                     <div class="cpd-fact">
                         <p class="cpd-fact-label">Stock</p>
                         <?php echo cpStockPill($quantity, $part['low_stock_threshold'] ?? 3); ?>
+                        <?php if ($quantity <= 0): ?>
+                            <p class="cpd-out-note">Out of stock. <a href="../public_pages/contact.php">Ask the shop when it will be back.</a></p>
+                        <?php endif; ?>
                     </div>
 
                     <div class="cpd-fact">
@@ -294,7 +297,7 @@ function displayMultiline($value, $fallback = 'No information available.')
                             <button type="button" id="increaseQty" aria-label="Increase quantity">+</button>
                         </div>
 
-                        <button type="submit" class="cpd-action">Add to cart</button>
+                        <button type="submit" class="cpd-action cpd-action-primary">Add to cart</button>
                     </form>
 
                     <p class="cpd-cart-full" id="cartFull"<?= $canAddQty > 0 ? ' hidden' : '' ?>>All <?php echo $quantity; ?> in stock are already in your cart.</p>

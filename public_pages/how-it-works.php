@@ -195,7 +195,7 @@ if (isLoggedIn()) {
             margin-top: 2.5rem;
             padding: 2rem;
             background: var(--sheet);
-            box-shadow: 10px 10px 0 var(--ink);
+            box-shadow: 10px 10px 0 var(--accent-bright);
             border: 1px solid var(--ink);
         }
 
@@ -225,12 +225,14 @@ if (isLoggedIn()) {
         }
 
         .hiw-btn-solid {
-            background: var(--ink);
+            background: var(--accent);
+            border-color: var(--accent);
             color: var(--sheet);
         }
 
         .hiw-btn-solid:hover {
-            background: #3a372f;
+            background: var(--accent-dark);
+            border-color: var(--accent-dark);
             color: var(--sheet);
         }
 
@@ -266,7 +268,7 @@ if (isLoggedIn()) {
 
             .hiw-cta {
                 padding: 1.5rem;
-                box-shadow: 8px 8px 0 var(--ink);
+                box-shadow: 8px 8px 0 var(--accent-bright);
             }
 
             .hiw-cta-actions,

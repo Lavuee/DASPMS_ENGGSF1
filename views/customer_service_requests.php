@@ -142,7 +142,7 @@ function formatTimeValue($time)
         cpPageHead(
             'My service requests',
             'Track your online service appointments and shop approval status.',
-            '<a href="customer_services.php" class="cp-btn cp-btn-dark">Request new service</a>'
+            '<a href="customer_services.php" class="cp-btn cp-btn-olive">Request new service</a>'
         );
     ?>
 
@@ -184,7 +184,7 @@ function formatTimeValue($time)
         <div class="cp-empty">
             <strong>No service requests found</strong>
             No records match the selected status filter.
-            <div><a href="customer_services.php" class="cp-btn cp-btn-dark">Request a service</a></div>
+            <div><a href="customer_services.php" class="cp-btn cp-btn-olive">Request a service</a></div>
         </div>
 
     <?php else: ?>

@@ -5,6 +5,7 @@ require_once __DIR__ . '/../includes/activity_log.php';
 require_once '../config/Database.php';
 require_once '../models/JobOrder.php';
 require_once '../includes/business_rules.php';
+require_once __DIR__ . '/../includes/done_popup.php';
 
 requireAnyPermission(['job_orders.manage', 'job_orders.progress'], '../views/login.php');
 
@@ -152,7 +153,12 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
             $parts = [];
 
             if ($jobOrder->createWithDetails($data, $services, $parts)) {
-                $_SESSION['success_message'] = "Job Order {$jo_number} created successfully.";
+                cpDoneQueue([
+                    'title' => 'Job order created',
+                    'detail' => cpDoneJobLine($db, $jo_number),
+                    'note' => 'It is now on the job board as Pending.',
+                    'primary' => ['label' => 'View job order', 'href' => 'job_orders.php?q=' . urlencode($jo_number)],
+                ]);
             } else {
                 $_SESSION['error_message'] = "Failed to create Job Order.";
             }
@@ -231,7 +237,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
                 $requires_down_payment,
                 $down_payment_amount
             )) {
-                $_SESSION['success_message'] = "Job Order details updated successfully.";
+                $_SESSION['success_message'] = ['Job order updated', html_entity_decode((string) (activityRef($db, 'Job order', $job_order_id)), ENT_QUOTES, 'UTF-8')];
             } else {
                 $_SESSION['error_message'] = "Failed to update Job Order details.";
             }
@@ -263,7 +269,20 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
                 '₱' . number_format($amount, 2) . ' by ' . $method . ($reference_number !== '' ? ' (ref ' . $reference_number . ')' : '')
                 . ' · invoice ' . activityRef($db, 'Invoice', $invoiceId));
 
-            $_SESSION['success_message'] = "Down payment of ₱" . number_format($amount, 2) . " recorded. The final bill will only show the remaining balance.";
+            $stmtInv = $db->prepare("
+                SELECT i.invoice_number, jo.job_order_number
+                FROM invoice i JOIN job_order jo ON jo.job_order_id = ?
+                WHERE i.invoice_id = ? LIMIT 1
+            ");
+            $stmtInv->execute([$job_order_id, $invoiceId]);
+            $inv = $stmtInv->fetch(PDO::FETCH_ASSOC) ?: ['invoice_number' => 'Invoice #' . $invoiceId, 'job_order_number' => ''];
+            cpDoneQueue([
+                'title' => 'Down payment recorded',
+                'detail' => trim($inv['job_order_number'] . ' · ' . cpDonePeso($amount) . ' · ' . $method, ' ·'),
+                'note' => 'The final bill will only show the remaining balance.',
+                'primary' => ['label' => 'View receipt', 'href' => 'print_invoice.php?invoice_id=' . intval($invoiceId),
+                              'doc' => ['kind' => 'Invoice', 'ref' => $inv['invoice_number']]],
+            ]);
             redirectJobOrders();
         }
 
@@ -295,7 +314,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
             }
 
             if ($jobOrder->addPartUsed($job_order_id, $part_id, $quantity_used, $userId, $notes)) {
-                $_SESSION['success_message'] = "Part used has been recorded and inventory stock was deducted.";
+                $_SESSION['success_message'] = ['Part recorded', html_entity_decode((string) (activityRef($db, 'Part', $part_id) . ' × ' . $quantity_used . ' · ' . activityRef($db, 'Job order', $job_order_id)), ENT_QUOTES, 'UTF-8')];
             } else {
                 $_SESSION['error_message'] = "Failed to record part used.";
             }
@@ -397,12 +416,15 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
                 logActivity($db, 'Cancelled job order', 'Job order', $job_order_id, activityRef($db, 'Job order', $job_order_id), 'Reason: ' . $cancellation_reason);
             }
 
-            $_SESSION['success_message'] = "Job Order updated to '{$status}'.";
+            $_SESSION['success_message'] = [[
+                'In Progress' => 'Job started', 'Ready for Pickup' => 'Ready for pickup',
+                'Completed' => 'Job completed', 'Cancelled' => 'Job cancelled', 'Pending' => 'Job moved to Pending',
+            ][$status] ?? 'Job updated', activityRef($db, 'Job order', $job_order_id)];
             redirectJobOrders();
         }
 
     } catch (Exception $e) {
-        $_SESSION['error_message'] = "System Error: " . $e->getMessage();
+        $_SESSION['error_message'] = userErrorMessage($e);
         redirectJobOrders();
     }
 }

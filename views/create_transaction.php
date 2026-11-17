@@ -7,6 +7,7 @@ require_once '../config/Database.php';
 require_once '../controllers/RestockAlert.php';
 require_once '../includes/business_rules.php';
 require_once '../includes/staff_ui.php';
+require_once '../includes/done_popup.php';
 
 $db = (new Database())->getConnection();
 $userId = intval($_SESSION['user_id']);
@@ -19,6 +20,12 @@ $success = '';
 // ==========================================
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
+        // Vehicle year: 4 digits, 1950 to next year (checked before anything is saved)
+        $vehicleYear = trim($_POST['year'] ?? '');
+        if (!preg_match('/^\d{4}$/', $vehicleYear) || intval($vehicleYear) < 1950 || intval($vehicleYear) > intval(date('Y')) + 1) {
+            throw new Exception("Enter a 4-digit year, like 2018.");
+        }
+
         $db->beginTransaction();
 
         // 1. INSERT CUSTOMER
@@ -45,7 +52,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             trim(strtoupper($_POST['plate_number'])),
             trim($_POST['make']),
             trim($_POST['model']),
-            trim($_POST['year']),
+            $vehicleYear,
             trim($_POST['color'])
         ]);
         $vehicleId = $db->lastInsertId();
@@ -129,7 +136,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $db->commit();
         RestockAlert::checkParts($db, $usedPartIds);
 
-        $_SESSION['success_message'] = "Walk-in transaction created successfully! ($jobNumber)";
+        cpDoneQueue([
+            'title' => 'Walk-in job created',
+            'detail' => cpDoneJobLine($db, $jobNumber),
+            'note' => 'The customer, vehicle and job order were saved together.',
+            'primary' => ['label' => 'View job order', 'href' => 'job_orders.php?q=' . urlencode($jobNumber)],
+        ]);
         header("Location: job_orders.php");
         exit;
 
@@ -244,7 +256,7 @@ $parts = $db->query("SELECT part_id, part_name, brand, unit_price, quantity_on_h
                             </div>
                             <div class="sp-field">
                                 <label for="ctYear">Year <span class="sp-req">*</span></label>
-                                <input type="number" name="year" id="ctYear" class="cp-input" min="1950" max="2026" required>
+                                <input type="text" inputmode="numeric" maxlength="4" pattern="(19|20)[0-9]{2}" data-year name="year" id="ctYear" class="cp-input" placeholder="2020" required>
                             </div>
                             <div class="sp-field">
                                 <label for="ctColor">Color <span class="sp-req">*</span></label>
@@ -323,7 +335,7 @@ $parts = $db->query("SELECT part_id, part_name, brand, unit_price, quantity_on_h
                     <strong id="liveTotal">₱0.00</strong>
                 </div>
 
-                <button type="submit" class="cp-btn cp-btn-dark sp-submit">Submit transaction</button>
+                <button type="submit" class="cp-btn cp-btn-olive sp-submit">Submit transaction</button>
 
                 <p class="sp-summary-note">
                     The job order starts as Pending. Services that need a down payment ask for

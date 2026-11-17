@@ -10,30 +10,36 @@
 ========================= */
 :root {
     /* Surfaces */
-    --paper: #eeeae2;       /* page background */
-    --sheet: #f8f6f1;       /* cards, inputs, modals */
-    --tile: #e3ded3;        /* subtle fills, hovers, table heads */
-    --line: #d3ccbe;        /* borders, dividers */
+    --paper: #F3EEE3;       /* page background (cream) */
+    --sheet: #FBF8F2;       /* cards, inputs, modals */
+    --tile: #E9E2D4;        /* subtle fills, hovers, table heads */
+    --line: #D8CFBE;        /* borders, dividers */
 
     /* Text */
-    --ink: #26241f;
-    --ink-2: #5e5a51;
-    --ink-3: #8f897d;       /* placeholders, faint labels */
+    --ink: #111111;
+    --ink-2: #55504A;
+    --ink-3: #8A8378;       /* placeholders, faint labels */
 
-    /* Accent */
-    --olive: #5e6b34;
-    --olive-dark: #4b5629;
-    --olive-soft: #e1e1d5;
+    /* Accent: burnt orange, the one accent colour */
+    --accent: #B8441A;        /* buttons, links, small orange text (white on it 5.4:1, on cream 4.7:1) */
+    --accent-dark: #8F3413;   /* hover / pressed */
+    --accent-bright: #D9541E; /* large marks only: active-nav underline, thick bars. Never small text. */
+    --accent-soft: #F6DCCB;   /* light orange tint (highlights, selected rows) */
 
-    /* Status: 4 tones + soft backgrounds */
-    --status-success: #3e6b47;
-    --status-success-soft: #dce1d7;
-    --status-warning: #8a5a14;
-    --status-warning-soft: #e8dfd0;
-    --status-danger: #a23b2c;
-    --status-danger-soft: #ebdad3;
-    --status-info: #3a5878;
-    --status-info-soft: #dbe1e6;
+    /* Old accent names point at the new accent */
+    --olive: var(--accent);
+    --olive-dark: var(--accent-dark);
+    --olive-soft: var(--accent-soft);
+
+    /* Status: 4 tones + soft backgrounds (kept apart from the orange accent) */
+    --status-success: #36633F;
+    --status-success-soft: #DCE3D6;
+    --status-warning: #7D5A12;
+    --status-warning-soft: #EFE4C8;
+    --status-danger: #9E2A3A;       /* crimson, so Cancelled/Overdue never look like the accent */
+    --status-danger-soft: #F0D9DC;
+    --status-info: #33536F;
+    --status-info-soft: #DCE3E8;
 
     /* Legacy names, kept so existing pages pick up the palette */
     --primary-yellow: var(--olive);
@@ -56,7 +62,7 @@
 
     /* Dashboard-specific variables */
     --dashboard-sidebar-bg: var(--ink);
-    --dashboard-sidebar-hover: #34312a;
+    --dashboard-sidebar-hover: #2a2826;
     --dashboard-primary: var(--olive);
     --dashboard-primary-hover: var(--olive-dark);
     --dashboard-primary-soft: var(--olive-soft);
@@ -86,27 +92,27 @@
     --bs-tertiary-bg: var(--tile);
     --bs-border-color: var(--line);
     --bs-link-color: var(--olive);
-    --bs-link-color-rgb: 94, 107, 52;
+    --bs-link-color-rgb: 184, 68, 26;
     --bs-link-hover-color: var(--olive-dark);
-    --bs-link-hover-color-rgb: 75, 86, 41;
+    --bs-link-hover-color-rgb: 143, 52, 19;
     --bs-primary: var(--olive);
-    --bs-primary-rgb: 94, 107, 52;
+    --bs-primary-rgb: 184, 68, 26;
     --bs-success: var(--status-success);
-    --bs-success-rgb: 62, 107, 71;
+    --bs-success-rgb: 54, 99, 63;
     --bs-warning: var(--status-warning);
-    --bs-warning-rgb: 138, 90, 20;
+    --bs-warning-rgb: 125, 90, 18;
     --bs-danger: var(--status-danger);
-    --bs-danger-rgb: 162, 59, 44;
+    --bs-danger-rgb: 158, 42, 58;
     --bs-info: var(--status-info);
-    --bs-info-rgb: 58, 88, 120;
+    --bs-info-rgb: 51, 83, 111;
     --bs-light: var(--tile);
-    --bs-light-rgb: 227, 222, 211;
+    --bs-light-rgb: 233, 226, 212;
     --bs-dark: var(--ink);
-    --bs-dark-rgb: 38, 36, 31;
-    --bs-secondary-rgb: 94, 90, 81;
+    --bs-dark-rgb: 17, 17, 17;
+    --bs-secondary-rgb: 85, 80, 74;
     --bs-primary-text-emphasis: var(--olive-dark);
     --bs-primary-bg-subtle: var(--olive-soft);
-    --bs-primary-border-subtle: #c5c9a9;
+    --bs-primary-border-subtle: #E8B79C;
     --bs-success-text-emphasis: var(--status-success);
     --bs-success-bg-subtle: var(--status-success-soft);
     --bs-success-border-subtle: #bccabb;
@@ -115,7 +121,7 @@
     --bs-warning-border-subtle: #d8c6a6;
     --bs-danger-text-emphasis: var(--status-danger);
     --bs-danger-bg-subtle: var(--status-danger-soft);
-    --bs-danger-border-subtle: #dbb9ae;
+    --bs-danger-border-subtle: #DDB3B9;
     --bs-info-text-emphasis: var(--status-info);
     --bs-info-bg-subtle: var(--status-info-soft);
     --bs-info-border-subtle: #b9c4cf;
@@ -161,10 +167,10 @@ body {
     --bs-btn-bg: var(--ink);
     --bs-btn-border-color: var(--ink);
     --bs-btn-hover-color: var(--sheet);
-    --bs-btn-hover-bg: #34312a;
-    --bs-btn-hover-border-color: #34312a;
-    --bs-btn-active-bg: #34312a;
-    --bs-btn-active-border-color: #34312a;
+    --bs-btn-hover-bg: #2a2826;
+    --bs-btn-hover-border-color: #2a2826;
+    --bs-btn-active-bg: #2a2826;
+    --bs-btn-active-border-color: #2a2826;
 }
 
 .btn-danger {
@@ -238,7 +244,7 @@ body {
 .form-check-input:focus {
     background-color: var(--sheet);
     border-color: var(--olive);
-    box-shadow: 0 0 0 0.2rem rgba(94, 107, 52, 0.2);
+    box-shadow: 0 0 0 0.2rem rgba(184, 68, 26, 0.2);
 }
 
 .form-check-input:checked {
@@ -350,15 +356,15 @@ body {
     color: var(--ink);
 }
 
-/* 1px underline that grows from left to right; permanent on the active page */
+/* Underline that grows from left to right; permanent on the active page */
 .pub-nav-link::after {
     content: "";
     position: absolute;
     left: 0;
     right: 0;
     bottom: 0;
-    height: 1px;
-    background: var(--ink);
+    height: 2px;
+    background: var(--accent-bright); /* burnt orange line, grows on hover, stays on the active page */
     transform: scaleX(0);
     transform-origin: left center;
     transition: transform 0.25s ease;
@@ -375,8 +381,8 @@ body {
     justify-content: center;
     min-height: 44px;
     padding: 0 1.25rem;
-    background: var(--ink);
-    border: 1px solid var(--ink);
+    background: var(--accent);
+    border: 1px solid var(--accent);
     border-radius: 0;
     color: var(--sheet);
     font-size: 0.82rem;
@@ -388,7 +394,8 @@ body {
 }
 
 .pub-nav-cta:hover {
-    background: #3a372f;
+    background: var(--accent-dark);
+    border-color: var(--accent-dark);
     color: var(--sheet);
 }
 
@@ -396,7 +403,7 @@ body {
 .pub-nav-cta:focus-visible,
 .pub-brand:focus-visible,
 .pub-menu-toggle:focus-visible {
-    outline: 2px solid var(--ink);
+    outline: 2px solid var(--accent);
     outline-offset: 4px;
 }
 
@@ -518,8 +525,9 @@ html.pub-menu-locked {
 
     .pub-nav-link.is-active {
         text-decoration: underline;
+        text-decoration-color: var(--accent-bright);
         text-underline-offset: 6px;
-        text-decoration-thickness: 1px;
+        text-decoration-thickness: 2px;
     }
 
     .pub-nav-cta-item {
@@ -739,6 +747,140 @@ html.pub-menu-locked {
     display: flex;
 }
 
+/* Mechanic hero: a cut-out photo whose waist sits on the bottom edge of the hero.
+   The big wide "NORILY'S" sits near the top, fully visible; the mechanic stands in front of it. */
+.landing-hero.hero-has-mechanic {
+    padding-top: 2rem;
+    padding-bottom: 0;
+}
+
+.hero-has-mechanic .hero-bg-word {
+    top: 1.5rem;
+    transform: translateX(-50%);
+    color: #F2D3BF; /* light orange from the theme */
+    font-stretch: 125%;
+    font-size: 15.4vw; /* sized so the whole word fits the screen width */
+    letter-spacing: -0.01em;
+}
+
+.hero-has-mechanic .hero-grid {
+    align-items: end;
+    min-height: 600px;
+}
+
+.hero-has-mechanic .hero-side {
+    align-self: end;
+    margin-bottom: 4.5rem;
+}
+
+.hero-has-mechanic .hero-eyebrow {
+    font-size: 1.05rem;
+}
+
+/* "Vehicle Repair Shop" and "since 1998" share one size and weight */
+.hero-has-mechanic .hero-title,
+.hero-has-mechanic .hero-since {
+    font-size: clamp(2.2rem, 3.4vw, 3.1rem);
+    font-weight: 700;
+    line-height: 1.02;
+    letter-spacing: normal;
+    margin-bottom: 2rem;
+}
+
+/* Side buttons: black pill, orange on hover */
+.hero-has-mechanic .hero-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 42px;
+    padding: 0 1.35rem;
+    background: var(--ink);
+    border: 0;
+    border-radius: 999px;
+    color: var(--sheet);
+    font-size: 0.8rem;
+    font-weight: 600;
+    transition: background 0.2s ease;
+}
+
+.hero-has-mechanic .hero-link:hover,
+.hero-has-mechanic .hero-link:focus-visible {
+    background: var(--accent);
+    color: #fff;
+}
+
+.hero-has-mechanic .hero-link:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+
+.hero-has-mechanic .hero-car-wrap {
+    align-self: end;
+}
+
+.hero-car-img.hero-mechanic-img {
+    width: min(100%, 640px);
+    transform: none;
+    filter: none;
+    margin: 0 auto;
+}
+
+/* Small laptops: narrower middle column, so the side text shrinks a little and
+   the mechanic may reach into the gaps beside him (the text stays on top) */
+@media (min-width: 992px) and (max-width: 1199.98px) {
+    .hero-has-mechanic .hero-grid {
+        min-height: 500px;
+        gap: 1.5rem;
+    }
+
+    .hero-has-mechanic .hero-car-wrap {
+        margin: 0 -4rem;
+    }
+
+    .hero-car-img.hero-mechanic-img {
+        width: min(100%, 520px);
+    }
+
+    .hero-has-mechanic .hero-title,
+    .hero-has-mechanic .hero-since {
+        font-size: 2.1rem;
+    }
+
+    .hero-has-mechanic .hero-link {
+        padding: 0 1.2rem;
+    }
+}
+
+@media (max-width: 991.98px) {
+    /* Image moves above the text here, so the text keeps its bottom space */
+    .landing-hero.hero-has-mechanic {
+        padding-bottom: 4rem;
+    }
+
+    .hero-has-mechanic .hero-grid {
+        min-height: auto;
+    }
+
+    .hero-has-mechanic .hero-side {
+        align-self: start;
+        margin-bottom: 0;
+    }
+
+    .hero-car-img.hero-mechanic-img {
+        width: min(92%, 540px);
+        transform: none;
+        /* image sits above the text here: soft fade so the cut at his waist is not a hard edge */
+        -webkit-mask-image: linear-gradient(#000 78%, transparent);
+        mask-image: linear-gradient(#000 78%, transparent);
+    }
+}
+
+@media (max-width: 575.98px) {
+    .hero-car-img.hero-mechanic-img {
+        width: min(100%, 420px);
+    }
+}
+
 /* =========================
    Parts / Services Showcase
 ========================= */
@@ -782,8 +924,8 @@ html.pub-menu-locked {
     left: 50%;
     bottom: 0;
     width: 0;
-    height: 1px;
-    background: var(--ink);
+    height: 2px;
+    background: var(--accent-bright); /* same burnt orange line as the navbar */
     transform: translateX(-50%);
     transition: width 0.25s ease;
 }
@@ -1177,7 +1319,7 @@ html.pub-menu-locked {
     column-gap: 3rem;
     background: var(--sheet);
     border: 1px solid var(--ink);
-    box-shadow: 10px 10px 0 var(--ink);
+    box-shadow: 10px 10px 0 var(--accent-bright);
     padding: 4rem 0 4rem 3rem;
 }
 
@@ -1201,7 +1343,7 @@ html.pub-menu-locked {
 
 /* Marker-style band behind the key word */
 .portal-highlight {
-    background: linear-gradient(transparent 62%, rgba(94, 107, 52, 0.45) 62%, rgba(94, 107, 52, 0.45) 92%, transparent 92%);
+    background: linear-gradient(transparent 62%, rgba(184, 68, 26, 0.45) 62%, rgba(184, 68, 26, 0.45) 92%, transparent 92%);
     padding: 0 0.05em;
 }
 
@@ -1323,7 +1465,7 @@ html.pub-menu-locked {
 }
 
 .footer-column > a:hover {
-    color: var(--sheet);
+    color: var(--accent-bright); /* bright orange reads well on the black footer */
 }
 
 .footer-socials {
@@ -1374,7 +1516,7 @@ html.pub-menu-locked {
 ========================= */
 .login-page {
     min-height: 100vh;
-    background: linear-gradient(135deg, var(--black), #26241f);
+    background: linear-gradient(135deg, var(--black), var(--ink));
     display: flex;
     align-items: center;
 }
@@ -1507,7 +1649,7 @@ html.pub-menu-locked {
 .sidebar .nav-link.active {
     background-color: var(--dashboard-primary);
     color: var(--white);
-    box-shadow: 0 8px 18px rgba(94, 107, 52, 0.25);
+    box-shadow: 0 8px 18px rgba(184, 68, 26, 0.25);
 }
 
 .sidebar .nav-link.active i {
@@ -1606,12 +1748,12 @@ html.pub-menu-locked {
 }
 
 .icon-green {
-    background: #dce1d7;
+    background: var(--status-success-soft);
     color: var(--dashboard-success);
 }
 
 .icon-red {
-    background: #ebdad3;
+    background: var(--status-danger-soft);
     color: var(--dashboard-danger);
 }
 
@@ -1630,7 +1772,7 @@ html.pub-menu-locked {
 }
 
 .badge-soft-success {
-    background: #dce1d7;
+    background: var(--status-success-soft);
     color: var(--dashboard-success);
     padding: 5px 12px;
     border-radius: 20px;
@@ -1638,7 +1780,7 @@ html.pub-menu-locked {
 }
 
 .badge-soft-danger {
-    background: #ebdad3;
+    background: var(--status-danger-soft);
     color: var(--dashboard-danger);
     padding: 5px 12px;
     border-radius: 20px;
@@ -1668,7 +1810,7 @@ html.pub-menu-locked {
 
 .custom-search:focus-within {
     border-color: var(--dashboard-primary);
-    box-shadow: 0 0 0 4px rgba(94, 107, 52, 0.18);
+    box-shadow: 0 0 0 4px rgba(184, 68, 26, 0.18);
 }
 
 .custom-search input {
@@ -1686,7 +1828,7 @@ html.pub-menu-locked {
 }
 
 .table-custom th {
-    background-color: #e1e1d5;
+    background-color: var(--accent-soft);
     color: var(--dashboard-text-main);
     font-weight: 800;
     font-size: 0.82rem;
@@ -1699,13 +1841,13 @@ html.pub-menu-locked {
 .table-custom td {
     padding: 1rem;
     vertical-align: middle;
-    border-bottom: 1px solid #eeeae2;
+    border-bottom: 1px solid var(--paper);
     color: var(--dashboard-text-main);
     font-size: 0.95rem !important;
 }
 
 .table-custom tbody tr:hover {
-    background-color: #f8f6f1;
+    background-color: var(--sheet);
 }
 
 /* Dashboard Forms */
@@ -1719,7 +1861,7 @@ html.pub-menu-locked {
 .app-wrapper .form-control:focus,
 .app-wrapper .form-select:focus {
     border-color: var(--dashboard-primary);
-    box-shadow: 0 0 0 4px rgba(94, 107, 52, 0.18);
+    box-shadow: 0 0 0 4px rgba(184, 68, 26, 0.18);
 }
 
 .app-wrapper .form-label {
@@ -1794,11 +1936,11 @@ html.pub-menu-locked {
 
 /* List Groups inside Cards */
 .app-wrapper .list-group-item {
-    border-color: #eeeae2;
+    border-color: var(--paper);
 }
 
 .app-wrapper .list-group-item:hover {
-    background-color: #f8f6f1;
+    background-color: var(--sheet);
 }
 
 /* Avatar Boxes */
@@ -1837,7 +1979,7 @@ html.pub-menu-locked {
             "actions";
         row-gap: 2rem;
         padding: 3rem 2rem;
-        box-shadow: 8px 8px 0 var(--ink);
+        box-shadow: 8px 8px 0 var(--accent-bright);
     }
 
     .portal-rule {
@@ -2054,7 +2196,7 @@ html.pub-menu-locked {
     top: 55%;
     bottom: 8%;
     z-index: -1;
-    background: var(--line);
+    background: rgba(184, 68, 26, 0.45); /* light burnt orange, same as the landing "READY" band */
     transform-origin: left center;
 }
 
@@ -2130,8 +2272,8 @@ html.pub-menu-locked {
     left: 0;
     bottom: 0;
     width: 24px;
-    height: 1px;
-    background: var(--ink);
+    height: 2px;
+    background: var(--accent-bright);
     pointer-events: none;
 }
 

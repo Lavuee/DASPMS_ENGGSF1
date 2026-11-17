@@ -147,7 +147,7 @@ $vehicleDialogs = '';
     <main class="main-content sp-page" id="spMain">
 
         <?php
-        $pageActions = '<button type="button" class="cp-btn cp-btn-dark" data-sp-open="#addVehicleDialog">+ Add vehicle</button>';
+        $pageActions = '<button type="button" class="cp-btn cp-btn-olive" data-sp-open="#addVehicleDialog">+ Add vehicle</button>';
         spPageHead(
             spPortalLabel() . ' · Records',
             'Vehicles',
@@ -265,13 +265,14 @@ $vehicleDialogs = '';
                             <div class="cp-modal-foot">
                                 <button type="button" class="cp-btn cp-btn-line" data-sp-close>Close</button>
                                 <?php if ($isOwner): ?>
+                                    <?php // Same steps as Customers and Staff: Active -> Deactivate -> Archive; Archived -> Restore ?>
                                     <?php if ($status === 'Active'): ?>
                                         <?= vehicleStatusForm('deactivate_vehicle', $vehicleId, 'Deactivate', 'The vehicle is set to Inactive. You can reactivate it later.', true, $statusFilter) ?>
-                                    <?php else: ?>
+                                    <?php elseif ($status === 'Inactive'): ?>
                                         <?= vehicleStatusForm('reactivate_vehicle', $vehicleId, 'Reactivate', 'The vehicle becomes Active again.', false, $statusFilter) ?>
-                                    <?php endif; ?>
-                                    <?php if ($status !== 'Archived'): ?>
                                         <?= vehicleStatusForm('archive_vehicle', $vehicleId, 'Archive', 'Archiving keeps the repair history but takes the vehicle out of active use.', true, $statusFilter) ?>
+                                    <?php else: ?>
+                                        <?= vehicleStatusForm('reactivate_vehicle', $vehicleId, 'Restore', 'The archived vehicle becomes Active again.', false, $statusFilter) ?>
                                     <?php endif; ?>
                                 <?php endif; ?>
                                 <button type="button" class="cp-btn cp-btn-dark" data-sp-open="#vehicleEdit<?= $vehicleId ?>">Edit vehicle</button>
@@ -316,7 +317,7 @@ $vehicleDialogs = '';
                                         </div>
                                         <div class="sp-field">
                                             <label for="editYear<?= $vehicleId ?>">Year <span class="sp-req">*</span></label>
-                                            <input type="text" name="year" id="editYear<?= $vehicleId ?>" class="cp-input" maxlength="4" inputmode="numeric" value="<?= cpEscape($v['year'] ?? '') ?>" required>
+                                            <input type="text" inputmode="numeric" maxlength="4" pattern="(19|20)[0-9]{2}" data-year name="year" id="editYear<?= $vehicleId ?>" class="cp-input" value="<?= cpEscape($v['year'] ?? '') ?>" required>
                                         </div>
                                         <div class="sp-field">
                                             <label for="editColor<?= $vehicleId ?>">Color <span class="sp-req">*</span></label>
@@ -390,7 +391,7 @@ $vehicleDialogs = '';
                     </div>
                     <div class="sp-field">
                         <label for="addYear">Year <span class="sp-req">*</span></label>
-                        <input type="text" name="year" id="addYear" class="cp-input" maxlength="4" inputmode="numeric" required>
+                        <input type="text" inputmode="numeric" maxlength="4" pattern="(19|20)[0-9]{2}" data-year name="year" id="addYear" class="cp-input" placeholder="2020" required>
                     </div>
                     <div class="sp-field">
                         <label for="addColor">Color <span class="sp-req">*</span></label>

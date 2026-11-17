@@ -4,6 +4,7 @@ require_once __DIR__ . '/../includes/auth.php';
 require_once '../config/Database.php';
 require_once '../includes/online_payment.php';
 require_once __DIR__ . '/../includes/cart_store.php';
+require_once __DIR__ . '/../includes/done_popup.php';
 
 requirePermission('shop.purchase', '../views/login.php');
 
@@ -255,7 +256,12 @@ try {
         }
     }
 
-    $_SESSION['success_message'] = "Your selected parts have been reserved. Please wait for shop confirmation.";
+    cpDoneQueue([
+        'title' => 'Parts reserved',
+        'detail' => 'PO-' . intval($order_id) . ' · ' . cpDonePeso($total_amount) . ' · Pickup ' . date('M j', strtotime($preferredPickupDate)),
+        'note' => 'Please wait for the shop to confirm your order.',
+        'primary' => ['label' => 'View my orders', 'href' => 'dashboard_customer.php#orderStatusSection'],
+    ]);
     header("Location: ../views/dashboard_customer.php");
     exit;
 
@@ -264,7 +270,7 @@ try {
         $db->rollBack();
     }
 
-    $_SESSION['error_message'] = $e->getMessage();
+    $_SESSION['error_message'] = userErrorMessage($e);
     header("Location: ../views/customer_cart.php");
     exit;
 }

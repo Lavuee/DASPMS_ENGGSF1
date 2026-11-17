@@ -99,7 +99,7 @@ function serviceImagePath($image)
 <?php $activePage = ''; include 'partials/public-navbar.php'; ?>
 
 <main>
-    <section class="landing-hero">
+    <section class="landing-hero hero-has-mechanic">
         <div class="hero-bg-word" aria-hidden="true">NORILY'S</div>
 
         <div class="container hero-grid">
@@ -118,14 +118,14 @@ function serviceImagePath($image)
 
             <div class="hero-car-wrap">
                 <img
-                    src="assets/images/landing/hero-car.png"
-                    alt="Black classic car"
-                    class="hero-car-img"
+                    src="assets/images/landing/hero-mechanic.png"
+                    alt="Norily's mechanic in a navy coverall holding a ratchet wrench on his shoulder"
+                    class="hero-car-img hero-mechanic-img"
                     onerror="this.style.display='none'; this.closest('.hero-car-wrap').classList.add('no-car-image');"
                 >
 
                 <div class="hero-car-placeholder">
-                    Add car image here
+                    Add hero image here
                 </div>
             </div>
 

@@ -4,6 +4,7 @@ require_once __DIR__ . '/../includes/auth.php';
 require_once '../config/Database.php';
 require_once '../models/POS.php';
 require_once '../includes/activity_log.php';
+require_once __DIR__ . '/../includes/done_popup.php';
 
 requirePermission('pos.use', '../views/login.php');
 
@@ -49,7 +50,14 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action']) && $_POST['
 
         if ($customer_type === 'Registered') {
             if (!$customer_id || $customer_id <= 0) {
-                throw new Exception("Please select a registered customer.");
+                throw new Exception("Check the customer's email first.");
+            }
+
+            // The customer must have a linked, active user account (found by email on the POS page)
+            $stmtAccount = $db->prepare("SELECT 1 FROM customer WHERE customer_id = ? AND user_id IS NOT NULL AND status = 'Active'");
+            $stmtAccount->execute([$customer_id]);
+            if (!$stmtAccount->fetchColumn()) {
+                throw new Exception("That customer has no registered account.");
             }
 
             $walkin_customer_name = '';
@@ -64,8 +72,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action']) && $_POST['
                 throw new Exception("Walk-in customer name must not exceed 150 characters.");
             }
 
-            if ($walkin_contact_number !== '' && strlen($walkin_contact_number) > 30) {
-                throw new Exception("Walk-in contact number must not exceed 30 characters.");
+            if ($walkin_contact_number !== '' && !preg_match('/^09\d{9}$/', $walkin_contact_number)) {
+                throw new Exception("Incorrect contact number. Use 11 digits starting with 09.");
             }
 
             if ($walkin_address !== '' && strlen($walkin_address) > 255) {
@@ -104,13 +112,20 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action']) && $_POST['
         $result = $pos->checkout($data, $items);
 
         if ($result['success']) {
-            $_SESSION['success_message'] = "Sale processed successfully! Total: ₱" . number_format($result['total_amount'], 2);
+            $receiptNo = 'POS-' . str_pad($result['pos_id'], 5, '0', STR_PAD_LEFT);
+            cpDoneQueue([
+                'title' => 'Sale complete',
+                'detail' => $receiptNo . ' · ' . cpDonePeso($result['total_amount']) . ' · ' . $payment_method,
+                'note' => 'The parts were deducted from stock. Give the customer the receipt.',
+                'primary' => ['label' => 'View receipt', 'href' => 'print_pos_receipt.php?pos_id=' . $result['pos_id'],
+                              'doc' => ['kind' => 'Sales receipt', 'ref' => $receiptNo]],
+            ]);
         } else {
             $_SESSION['error_message'] = $result['message'];
         }
 
     } catch (Exception $e) {
-        $_SESSION['error_message'] = "System Error: " . $e->getMessage();
+        $_SESSION['error_message'] = userErrorMessage($e);
     }
 
     header("Location: ../views/pos.php");
@@ -129,7 +144,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && ($_POST['action'] ?? '') === 'void'
         if ($result['success']) {
             $receiptNo = 'POS-' . str_pad($posId, 5, '0', STR_PAD_LEFT);
             logActivity($db, 'Voided sale', 'POS sale', $posId, $receiptNo, 'Amount ₱' . number_format($result['total_amount'], 2) . '. Reason: ' . $reason);
-            $_SESSION['success_message'] = $receiptNo . ' voided. The parts are back in stock.';
+            $_SESSION['success_message'] = ['Sale voided', $receiptNo . ' · parts are back in stock'];
         } else {
             $_SESSION['error_message'] = $result['message'];
         }

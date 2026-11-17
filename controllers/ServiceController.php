@@ -46,7 +46,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
 
             if ($service->create()) {
                 (new ServiceImage($db))->addMany($db->lastInsertId(), $extraImages);
-                $_SESSION['success_message'] = "Service added successfully.";
+                $_SESSION['success_message'] = ['Service added', html_entity_decode((string) ($service->service_name), ENT_QUOTES, 'UTF-8')];
             } else {
                 deleteImageFiles(SERVICE_IMAGE_DIR, $extraImages);
                 $_SESSION['error_message'] = "Failed to add service.";
@@ -84,7 +84,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
                 $slotsLeft = ServiceImage::MAX_PER_ITEM - $serviceImages->countForItem($service->service_id);
                 $serviceImages->addMany($service->service_id, uploadImages('extra_images', SERVICE_IMAGE_DIR, 'service', max(0, $slotsLeft)));
 
-                $_SESSION['success_message'] = "Service updated successfully.";
+                $_SESSION['success_message'] = ['Service updated', html_entity_decode((string) ($service->service_name), ENT_QUOTES, 'UTF-8')];
             } else {
                 $_SESSION['error_message'] = "Failed to update service.";
             }
@@ -95,13 +95,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
 
             if ($service->deactivate()) {
                 logActivity($db, 'Deactivated service', 'Service', $service->service_id, activityRef($db, 'Service', $service->service_id));
-                $_SESSION['success_message'] = "Service deactivated successfully.";
+                $_SESSION['success_message'] = ['Service deactivated', html_entity_decode((string) (activityRef($db, 'Service', $service->service_id)), ENT_QUOTES, 'UTF-8')];
             } else {
                 $_SESSION['error_message'] = "Failed to deactivate service.";
             }
         }
     } catch (Exception $e) {
-        $_SESSION['error_message'] = $e->getMessage();
+        $_SESSION['error_message'] = userErrorMessage($e);
     }
 }
 

@@ -5,6 +5,7 @@ requirePermission('inventory.manage');
 
 require_once '../config/Database.php';
 require_once '../includes/staff_ui.php';
+require_once '../includes/csv_export.php';
 
 $db = (new Database())->getConnection();
 
@@ -87,6 +88,59 @@ foreach ($parts as $p) {
     $stockCounts[partStockKey(intval($p['quantity_on_hand']), intval($p['low_stock_threshold']))]++;
 }
 
+/* ---- Download Excel (CSV): the parts on screen (same list, stock chip and search).
+        Cost price is included only for the Owner, the same as on screen. ---- */
+if (csvWanted()) {
+    $filters = csvFilters();
+    $archivedSuppliers = [];
+    foreach ($db->query("SELECT supplier_id FROM supplier WHERE is_active = 0") as $row) {
+        $archivedSuppliers[intval($row['supplier_id'])] = true;
+    }
+
+    $out = csvOpen('DASPMS-' . ($isActiveView ? 'Parts-Inventory' : 'Archived-Parts') . '-' . date('Y-m-d') . '.csv');
+    fputcsv($out, ["Norily's Vehicle Repair Shop - " . ($isActiveView ? 'Parts Inventory' : 'Archived Parts')]);
+    fputcsv($out, ['Filters', csvFilterLine($filters, ['in' => 'In stock', 'low' => 'Low stock', 'out' => 'Out of stock'])]);
+    fputcsv($out, ['Downloaded', date('Y-m-d H:i')]);
+    fputcsv($out, []);
+
+    $header = ['Part', 'Brand', 'Category', 'Unit', 'Selling price (PHP)'];
+    if ($canManagePricing) $header[] = 'Cost price (PHP)';
+    $header = array_merge($header, ['Stock on hand', 'Low stock alert at', 'Stock status', 'Supplier', 'Supplier email']);
+    fputcsv($out, $header);
+
+    $statusLabel = ['in' => 'In stock', 'low' => 'Low stock', 'out' => 'Out of stock'];
+    $rows = 0;
+    $stockValue = 0;
+    foreach ($parts as $p) {
+        $qty = intval($p['quantity_on_hand']);
+        $stockKey = partStockKey($qty, intval($p['low_stock_threshold']));
+        $searchText = csvText($p['part_name']) . ' ' . csvText($p['brand']) . ' ' . ($p['category'] ?? '') . ' ' . ($p['description'] ?? '') . ' '
+            . csvText($p['specification']) . ' ' . csvText($p['compatibility']) . ' ' . ($p['supplier_name'] ?? '');
+
+        if (!csvFilterMatches($filters, $searchText, '', [$stockKey])) {
+            continue;
+        }
+
+        $supplier = csvText($p['supplier_name'] ?? '');
+        if ($supplier !== '' && isset($archivedSuppliers[intval($p['supplier_id'])])) {
+            $supplier .= ' (archived)';
+        }
+
+        $line = [csvText($p['part_name']), csvText($p['brand']), csvText($p['category'] ?? ''), trim($p['unit'] ?? '') ?: 'piece', csvMoney($p['unit_price'])];
+        if ($canManagePricing) $line[] = $p['cost_price'] !== null && $p['cost_price'] !== '' ? csvMoney($p['cost_price']) : '';
+        $line = array_merge($line, [$qty, intval($p['low_stock_threshold']), $statusLabel[$stockKey], $supplier, csvText($p['supplier_email'] ?? '')]);
+        fputcsv($out, $line);
+
+        $rows++;
+        $stockValue += $qty * floatval($p['unit_price']);
+    }
+
+    fputcsv($out, []);
+    fputcsv($out, [$rows . ' part' . ($rows === 1 ? '' : 's') . ' · Stock value at selling price (PHP)', csvMoney($stockValue)]);
+    fclose($out);
+    exit;
+}
+
 // Field value for a form (raw text, escaped once)
 function partField($p, $key, $default = '') {
     $value = $p !== null ? ($p[$key] ?? $default) : $default;
@@ -147,6 +201,13 @@ function partFormFields($p, $id, array $suppliersList) {
                 <?php foreach ($suppliersList as $sup): ?>
                     <option value="<?= intval($sup['supplier_id']) ?>"<?= $isEdit && intval($p['supplier_id'] ?? 0) === intval($sup['supplier_id']) ? ' selected' : '' ?>><?= cpEscape($sup['supplier_name']) ?></option>
                 <?php endforeach; ?>
+                <?php
+                // The part's supplier was archived: keep it selected so saving the part does not drop it
+                $currentSupplierId = $isEdit ? intval($p['supplier_id'] ?? 0) : 0;
+                if ($currentSupplierId > 0 && !in_array($currentSupplierId, array_map('intval', array_column($suppliersList, 'supplier_id')), true)):
+                ?>
+                    <option value="<?= $currentSupplierId ?>" selected><?= cpEscape(($p['supplier_name'] ?? 'Supplier') . ' (archived)') ?></option>
+                <?php endif; ?>
             </select>
             <p class="cp-hint">Restock alerts go to this supplier.</p>
         </div>
@@ -211,8 +272,10 @@ $partDialogs = '';
 
         <?php
         $pageActions = $isActiveView
-                ? '<a href="' . inventoryStatusUrl('archived') . '" class="cp-btn cp-btn-line">Archived (' . $archivedCount . ')</a><button type="button" class="cp-btn cp-btn-dark" data-sp-open="#addPartDialog">+ Add part</button>'
-                : '<a href="' . inventoryStatusUrl('active') . '" class="cp-btn cp-btn-line">← Active parts (' . $activeCount . ')</a>';
+                ? '<a href="inventory.php?export=csv" class="cp-btn cp-btn-line" data-sp-export>Download Excel (CSV)</a>'
+                  . '<a href="' . inventoryStatusUrl('archived') . '" class="cp-btn cp-btn-line">Archived (' . $archivedCount . ')</a><button type="button" class="cp-btn cp-btn-olive" data-sp-open="#addPartDialog">+ Add part</button>'
+                : '<a href="inventory.php?status=archived&amp;export=csv" class="cp-btn cp-btn-line" data-sp-export>Download Excel (CSV)</a>'
+                  . '<a href="' . inventoryStatusUrl('active') . '" class="cp-btn cp-btn-line">← Active parts (' . $activeCount . ')</a>';
         spPageHead(
             spPortalLabel() . ' · Stock',
             $isActiveView ? 'Parts Inventory' : 'Archived Parts',

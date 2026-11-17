@@ -196,12 +196,14 @@ $tips = [
         }
 
         .loc-btn-solid {
-            background: var(--ink);
+            background: var(--accent);
+            border-color: var(--accent);
             color: var(--sheet);
         }
 
         .loc-btn-solid:hover {
-            background: #3a372f;
+            background: var(--accent-dark);
+            border-color: var(--accent-dark);
             color: var(--sheet);
         }
 

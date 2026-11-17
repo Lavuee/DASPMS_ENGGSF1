@@ -29,7 +29,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
                 logActivity($db, 'Cancelled web order', 'Web order', $order_id, 'PO-' . $order_id, 'Reason: ' . $cancellation_reason);
             }
 
-            $_SESSION['success_message'] = "Order #{$order_id} updated to '{$new_status}' successfully.";
+            $_SESSION['success_message'] = [[
+                'Approved' => 'Order approved', 'Ready for Pickup' => 'Ready for pickup',
+                'Completed' => 'Order completed', 'Cancelled' => 'Order cancelled',
+            ][$new_status] ?? 'Order updated', 'PO-' . intval($order_id)];
         } else {
             $_SESSION['error_message'] = $partOrder->lastError !== ''
                 ? $partOrder->lastError
@@ -45,7 +48,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
         $verification_status = trim($_POST['gcash_verification_status'] ?? '');
 
         if ($partOrder->updateGcashVerification($order_id, $verification_status, $user_id)) {
-            $_SESSION['success_message'] = "GCash verification for Order #{$order_id} updated to '{$verification_status}'.";
+            $_SESSION['success_message'] = ['GCash ' . strtolower($verification_status), 'PO-' . intval($order_id)];
         } else {
             $_SESSION['error_message'] = $partOrder->lastError !== ''
                 ? $partOrder->lastError

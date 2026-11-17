@@ -60,13 +60,9 @@ function validateVehicleFields($customer_id, $plate_number, $make, $model, $year
         throw new Exception("Plate number must be 3 to 20 characters and may contain letters, numbers, spaces, or hyphens only.");
     }
 
-    if (!preg_match('/^\d{4}$/', $year)) {
-        throw new Exception("Year must be a 4-digit year.");
-    }
-
-    $currentYear = intval(date('Y')) + 1;
-    if (intval($year) < 1900 || intval($year) > $currentYear) {
-        throw new Exception("Please enter a realistic vehicle year.");
+    // 4 digits, 1950 to next year (new models come out early)
+    if (!preg_match('/^\d{4}$/', $year) || intval($year) < 1950 || intval($year) > intval(date('Y')) + 1) {
+        throw new Exception("Enter a 4-digit year, like 2018.");
     }
 }
 
@@ -99,7 +95,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
             $vehicle->notes = $notes;
 
             if ($vehicle->create()) {
-                $_SESSION['success_message'] = "Vehicle added to your profile successfully.";
+                $_SESSION['success_message'] = ['Vehicle added', html_entity_decode((string) ($plate_number), ENT_QUOTES, 'UTF-8')];
             } else {
                 $_SESSION['error_message'] = "A vehicle with this plate number already exists.";
             }
@@ -136,7 +132,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
             $vehicle->notes = $notes;
 
             if ($vehicle->updateCustomerOwnedVehicle($customer_id)) {
-                $_SESSION['success_message'] = "Vehicle details updated successfully.";
+                $_SESSION['success_message'] = ['Vehicle updated', html_entity_decode((string) ($plate_number), ENT_QUOTES, 'UTF-8')];
             } else {
                 $_SESSION['error_message'] = "Unable to update this vehicle. The plate number may already exist or the record does not belong to your account.";
             }
@@ -168,7 +164,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
             $vehicle->notes = $notes;
 
             if ($vehicle->create()) {
-                $_SESSION['success_message'] = "Vehicle registered successfully.";
+                $_SESSION['success_message'] = ['Vehicle registered', html_entity_decode((string) ($plate_number), ENT_QUOTES, 'UTF-8')];
             } else {
                 $_SESSION['error_message'] = "A vehicle with this plate number already exists.";
             }
@@ -206,7 +202,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
             $vehicle->notes = $notes;
 
             if ($vehicle->update()) {
-                $_SESSION['success_message'] = "Vehicle record updated successfully.";
+                $_SESSION['success_message'] = ['Vehicle updated', html_entity_decode((string) ($plate_number), ENT_QUOTES, 'UTF-8')];
             } else {
                 $_SESSION['error_message'] = "A vehicle with this plate number already exists.";
             }
@@ -227,7 +223,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
 
             if ($vehicle->deactivate()) {
                 logActivity($db, 'Deactivated vehicle', 'Vehicle', $vehicle->vehicle_id, activityRef($db, 'Vehicle', $vehicle->vehicle_id));
-                $_SESSION['success_message'] = "Vehicle record deactivated successfully.";
+                $_SESSION['success_message'] = ['Vehicle deactivated', html_entity_decode((string) (activityRef($db, 'Vehicle', $vehicle->vehicle_id)), ENT_QUOTES, 'UTF-8')];
             } else {
                 $_SESSION['error_message'] = "Failed to deactivate vehicle record.";
             }
@@ -246,9 +242,14 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
                 throw new Exception("Invalid vehicle record.");
             }
 
+            // From Archived this is "Restore"; from Inactive it is "Reactivate"
+            $stmtWas = $db->prepare("SELECT status FROM vehicle WHERE vehicle_id = ?");
+            $stmtWas->execute([$vehicle->vehicle_id]);
+            $wasArchived = $stmtWas->fetchColumn() === 'Archived';
+
             if ($vehicle->reactivate()) {
                 logActivity($db, 'Reactivated vehicle', 'Vehicle', $vehicle->vehicle_id, activityRef($db, 'Vehicle', $vehicle->vehicle_id));
-                $_SESSION['success_message'] = "Vehicle record reactivated successfully.";
+                $_SESSION['success_message'] = [$wasArchived ? 'Vehicle restored' : 'Vehicle reactivated', html_entity_decode((string) (activityRef($db, 'Vehicle', $vehicle->vehicle_id)), ENT_QUOTES, 'UTF-8')];
             } else {
                 $_SESSION['error_message'] = "Failed to reactivate vehicle record.";
             }
@@ -269,19 +270,19 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
 
             if ($vehicle->archive()) {
                 logActivity($db, 'Archived vehicle', 'Vehicle', $vehicle->vehicle_id, activityRef($db, 'Vehicle', $vehicle->vehicle_id));
-                $_SESSION['success_message'] = "Vehicle record archived successfully.";
+                $_SESSION['success_message'] = ['Vehicle archived', html_entity_decode((string) (activityRef($db, 'Vehicle', $vehicle->vehicle_id)), ENT_QUOTES, 'UTF-8')];
             } else {
-                $_SESSION['error_message'] = "Failed to archive vehicle record.";
+                $_SESSION['error_message'] = "Deactivate this vehicle first, then archive it.";
             }
 
             redirectToVehicles($currentFilter);
         }
 
     } catch (PDOException $e) {
-        $_SESSION['error_message'] = "Database Error: Plate number may already exist. Please check the selected customer and plate number.";
+        $_SESSION['error_message'] = "Plate number may already exist. Please check the selected customer and plate number.";
         $isCustomer ? redirectToCustomerDashboard() : redirectToVehicles($currentFilter);
     } catch (Exception $e) {
-        $_SESSION['error_message'] = "Error: " . $e->getMessage();
+        $_SESSION['error_message'] = userErrorMessage($e);
         $isCustomer ? redirectToCustomerDashboard() : redirectToVehicles($currentFilter);
     }
 }

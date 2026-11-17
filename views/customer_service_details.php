@@ -306,7 +306,7 @@ function shortText($value, $fallback = 'Service details will be confirmed by the
                     </div>
                 </div>
 
-                <a href="<?php echo $requestUrl; ?>" class="cpd-action">Request this service</a>
+                <a href="<?php echo $requestUrl; ?>" class="cpd-action cpd-action-primary">Request this service</a>
 
                 <div class="cpd-subline">
                     <span><?php echo $basePrice > 0 ? 'Final cost depends on vehicle assessment and required parts.' : 'Final price will be confirmed by the shop after review.'; ?></span>

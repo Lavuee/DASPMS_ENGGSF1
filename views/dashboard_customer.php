@@ -485,7 +485,7 @@ $customerFirstName = $_SESSION['first_name'] ?? 'Customer';
             <p class="cp-lead">Welcome back. Here's your repair and order summary.</p>
         </div>
         <div class="cp-pagehead-actions">
-            <a href="customer_services.php" class="cp-btn cp-btn-dark">Request a service</a>
+            <a href="customer_services.php" class="cp-btn cp-btn-olive">Request a service</a>
             <a href="customer_parts.php" class="cp-btn cp-btn-line">Browse parts</a>
         </div>
     </header>
@@ -764,7 +764,7 @@ $customerFirstName = $_SESSION['first_name'] ?? 'Customer';
             <div class="cp-empty">
                 <strong>No service requests yet</strong>
                 Submit a service request for one of your registered vehicles.
-                <div><a href="customer_services.php" class="cp-btn cp-btn-dark">Request a service</a></div>
+                <div><a href="customer_services.php" class="cp-btn cp-btn-olive">Request a service</a></div>
             </div>
         <?php else: ?>
             <div class="cp-rows" data-cp-paginate="5" data-cp-noun="request">
@@ -1253,7 +1253,7 @@ $customerFirstName = $_SESSION['first_name'] ?? 'Customer';
             <div class="cp-modal-foot">
                 <button type="button" class="cp-btn cp-btn-line" data-bs-dismiss="modal">Cancel</button>
                 <?php if (!empty($myVehicles) && !empty($activeServices)): ?>
-                    <button type="submit" class="cp-btn cp-btn-dark">Submit request</button>
+                    <button type="submit" class="cp-btn cp-btn-olive">Submit request</button>
                 <?php endif; ?>
             </div>
         </form>
@@ -1297,7 +1297,7 @@ $customerFirstName = $_SESSION['first_name'] ?? 'Customer';
                     <div class="cp-form-grid">
                         <div class="cp-field">
                             <label for="add_year">Year *</label>
-                            <input type="text" name="year" id="add_year" class="cp-input cp-mono" maxlength="4" pattern="[0-9]{4}" inputmode="numeric" placeholder="2020" required>
+                            <input type="text" inputmode="numeric" maxlength="4" pattern="(19|20)[0-9]{2}" data-year name="year" id="add_year" class="cp-input cp-mono" placeholder="2020" required>
                         </div>
 
                         <div class="cp-field">
@@ -1359,7 +1359,7 @@ $customerFirstName = $_SESSION['first_name'] ?? 'Customer';
                     <div class="cp-form-grid">
                         <div class="cp-field">
                             <label for="edit_year">Year *</label>
-                            <input type="text" name="year" id="edit_year" class="cp-input cp-mono" maxlength="4" pattern="[0-9]{4}" inputmode="numeric" required>
+                            <input type="text" inputmode="numeric" maxlength="4" pattern="(19|20)[0-9]{2}" data-year name="year" id="edit_year" class="cp-input cp-mono" required>
                         </div>
 
                         <div class="cp-field">

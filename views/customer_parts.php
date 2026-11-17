@@ -28,8 +28,7 @@ try {
             low_stock_threshold
         FROM part
         WHERE is_active = 1
-          AND quantity_on_hand > 0
-        ORDER BY category ASC, part_name ASC
+        ORDER BY (quantity_on_hand > 0) DESC, category ASC, part_name ASC
     ";
 
     $stmt = $db->prepare($query);
@@ -133,9 +132,14 @@ function partImagePath($image)
         </div>
 
         <div class="cp-grid" id="partsGrid">
+            <?php // Two passes: parts in stock first, then out-of-stock parts at the very end ?>
+            <?php foreach ([true, false] as $inStockPass): ?>
             <?php foreach ($partCategories as $category => $parts): ?>
                 <?php foreach ($parts as $part): ?>
                     <?php
+                        if ((intval($part['quantity_on_hand']) > 0) !== $inStockPass) {
+                            continue;
+                        }
                         $searchText = strtolower(
                             html_entity_decode(($part['part_name'] ?? '') . ' ' .
                             ($part['brand'] ?? '') . ' ' .
@@ -149,7 +153,7 @@ function partImagePath($image)
                     ?>
                     <a
                         href="customer_part_details.php?id=<?php echo intval($part['part_id']); ?>"
-                        class="cp-item part-card"
+                        class="cp-item part-card<?php echo intval($part['quantity_on_hand']) <= 0 ? ' is-out' : ''; ?>"
                         data-search="<?php echo htmlspecialchars($searchText); ?>"
                         data-cat="<?php echo htmlspecialchars(md5($category)); ?>"
                     >
@@ -165,6 +169,7 @@ function partImagePath($image)
                         </div>
                     </a>
                 <?php endforeach; ?>
+            <?php endforeach; ?>
             <?php endforeach; ?>
         </div>
       </div>
