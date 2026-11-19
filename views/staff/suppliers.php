@@ -175,7 +175,8 @@ $supplierDialogs = '';
                     </div>
                     <form action="../../controllers/SupplierController.php" method="POST" id="supplierArchive<?= $supplierId ?>" hidden
                           data-cp-confirm="<?= intval($s['part_count']) > 0 ? cpEscape(intval($s['part_count']) . ' part' . (intval($s['part_count']) === 1 ? ' uses' : 's use') . ' this supplier. They stop sending restock emails until you restore it or pick another supplier. ') : '' ?>The supplier moves to the Archived list. Past records keep their name. You can restore it anytime."
-                          data-cp-confirm-title="Archive this supplier?" data-cp-confirm-yes="Archive" data-cp-confirm-no="Go back">
+                          data-cp-confirm-title="Archive this supplier?" data-cp-confirm-yes="Archive" data-cp-confirm-no="Go back"
+                          data-cp-confirm-reason="optional" data-cp-confirm-reasons="No longer supplying parts|Replaced by another supplier|Closed their business">
                         <?= csrfField() ?>
                         <input type="hidden" name="action" value="archive">
                         <input type="hidden" name="supplier_id" value="<?= $supplierId ?>">

@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../../core/auth.php';
 require_once __DIR__ . '/../../services/activity_log.php';
+require_once __DIR__ . '/../../services/account_notice.php';
 
 requirePermission('customers.manage');
 
@@ -205,6 +206,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
                 throw new Exception("Invalid customer record.");
             }
 
+            $reason = postedStatusReason(true);
+
             $stmtDeactivate = $db->prepare("
                 UPDATE customer
                 SET
@@ -215,8 +218,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
             ");
             $stmtDeactivate->execute([$customer_id]);
 
-            logActivity($db, 'Deactivated customer', 'Customer', $customer_id, activityRef($db, 'Customer', $customer_id));
-            $_SESSION['success_message'] = ['Customer deactivated', html_entity_decode((string) (activityRef($db, 'Customer', $customer_id)), ENT_QUOTES, 'UTF-8')];
+            logActivity($db, 'Deactivated customer', 'Customer', $customer_id, activityRef($db, 'Customer', $customer_id), reasonDetails($reason));
+            // A customer with an online account can no longer log in (core/auth.php): email them why
+            $_SESSION['success_message'] = ['Customer deactivated', html_entity_decode((string) (activityRef($db, 'Customer', $customer_id)), ENT_QUOTES, 'UTF-8') . customerAccountEmailNote($db, $customer_id, true, $reason)];
             redirectToCustomers($current_filter);
         }
 
@@ -248,7 +252,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
             $stmtReactivate->execute([$customer_id]);
 
             logActivity($db, 'Reactivated customer', 'Customer', $customer_id, activityRef($db, 'Customer', $customer_id));
-            $_SESSION['success_message'] = [$wasArchived ? 'Customer restored' : 'Customer reactivated', html_entity_decode((string) (activityRef($db, 'Customer', $customer_id)), ENT_QUOTES, 'UTF-8')];
+            $_SESSION['success_message'] = [$wasArchived ? 'Customer restored' : 'Customer reactivated', html_entity_decode((string) (activityRef($db, 'Customer', $customer_id)), ENT_QUOTES, 'UTF-8') . customerAccountEmailNote($db, $customer_id, false)];
             redirectToCustomers($current_filter);
         }
 
@@ -264,6 +268,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
                 throw new Exception("Invalid customer record.");
             }
 
+            $reason = postedStatusReason(true);
+
             $stmtArchive = $db->prepare("
                 UPDATE customer
                 SET
@@ -277,7 +283,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
                 throw new Exception("Deactivate this customer first, then archive it.");
             }
 
-            logActivity($db, 'Archived customer', 'Customer', $customer_id, activityRef($db, 'Customer', $customer_id));
+            logActivity($db, 'Archived customer', 'Customer', $customer_id, activityRef($db, 'Customer', $customer_id), reasonDetails($reason));
             $_SESSION['success_message'] = ['Customer archived', html_entity_decode((string) (activityRef($db, 'Customer', $customer_id)), ENT_QUOTES, 'UTF-8')];
             redirectToCustomers($current_filter);
         }
@@ -353,8 +359,16 @@ foreach ($customers as $customer) {
 */
 function customerStatusForm($action, $customerId, $label, $message, $danger, $statusFilter) {
     $formId = 'cust-' . $action . '-' . intval($customerId);
+    // Deactivate and Archive ask for a reason (kept in the Activity Log)
+    $reasons = [
+        'deactivate_customer' => 'Duplicate record|Customer asked to stop|Wrong or outdated details',
+        'archive_customer' => 'Duplicate record|No longer a customer',
+    ];
+    $reasonAttrs = isset($reasons[$action])
+        ? ' data-cp-confirm-reason="required" data-cp-confirm-reasons="' . cpEscape($reasons[$action]) . '"'
+        : '';
     $form = '<form method="POST" id="' . $formId . '" hidden data-cp-confirm="' . cpEscape($message) . '" data-cp-confirm-title="' . cpEscape($label) . ' customer?"'
-        . ' data-cp-confirm-yes="' . cpEscape($label) . '" data-cp-confirm-no="Go back"' . ($danger ? '' : ' data-cp-confirm-tone="dark"') . '>'
+        . ' data-cp-confirm-yes="' . cpEscape($label) . '" data-cp-confirm-no="Go back"' . ($danger ? '' : ' data-cp-confirm-tone="dark"') . $reasonAttrs . '>'
         . csrfField()
         . '<input type="hidden" name="action" value="' . cpEscape($action) . '">'
         . '<input type="hidden" name="customer_id" value="' . intval($customerId) . '">'
@@ -472,13 +486,17 @@ $customerStatusForms = '';
                                 <?php
                                 if ($isOwner) {
                                     $statusActions = [];
+                                    // A customer with an online account is also blocked from (or allowed back into) the portal, and is emailed
+                                    $hasAccount = !empty($customer['user_id']);
+                                    $offNote = $hasAccount ? ' They can no longer log in to the customer portal and get an email with the reason.' : '';
+                                    $onNote = $hasAccount ? ' They can log in again and get an email saying so.' : '';
                                     if ($status === 'Active') {
-                                        $statusActions[] = customerStatusForm('deactivate_customer', $customerId, 'Deactivate', 'The customer is set to Inactive. Their history is kept and you can reactivate them later.', true, $statusFilter);
+                                        $statusActions[] = customerStatusForm('deactivate_customer', $customerId, 'Deactivate', 'The customer is set to Inactive.' . $offNote . ' Their history is kept and you can reactivate them later.', true, $statusFilter);
                                     } elseif ($status === 'Inactive') {
-                                        $statusActions[] = customerStatusForm('reactivate_customer', $customerId, 'Reactivate', 'The customer becomes Active again.', false, $statusFilter);
+                                        $statusActions[] = customerStatusForm('reactivate_customer', $customerId, 'Reactivate', 'The customer becomes Active again.' . $onNote, false, $statusFilter);
                                         $statusActions[] = customerStatusForm('archive_customer', $customerId, 'Archive', 'Archiving keeps all past records but takes the customer out of active use.', true, $statusFilter);
                                     } elseif ($status === 'Archived') {
-                                        $statusActions[] = customerStatusForm('reactivate_customer', $customerId, 'Restore', 'The archived customer becomes Active again.', false, $statusFilter);
+                                        $statusActions[] = customerStatusForm('reactivate_customer', $customerId, 'Restore', 'The archived customer becomes Active again.' . $onNote, false, $statusFilter);
                                     }
                                     $customerStatusForms .= implode('', array_column($statusActions, 0))
                                         . '<template id="custStatus' . $customerId . '">' . implode('', array_column($statusActions, 1)) . '</template>';

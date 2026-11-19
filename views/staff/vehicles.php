@@ -103,9 +103,13 @@ foreach ($db->query("
 
 // Owner-only status button for a vehicle, confirmed in a popup
 function vehicleStatusForm($action, $vehicleId, $label, $message, $danger, $statusFilter) {
+    // Deactivate and Archive may give a reason (optional, kept in the Activity Log)
+    $reasonAttrs = in_array($action, ['deactivate_vehicle', 'archive_vehicle'], true)
+        ? ' data-cp-confirm-reason="optional" data-cp-confirm-reasons="Sold or no longer owned|Duplicate record|Wrong details"'
+        : '';
     return '<form method="POST" action="../../controllers/VehicleController.php" data-cp-confirm="' . cpEscape($message) . '"'
         . ' data-cp-confirm-title="' . cpEscape($label) . ' vehicle?" data-cp-confirm-yes="' . cpEscape($label) . '" data-cp-confirm-no="Go back"'
-        . ($danger ? '' : ' data-cp-confirm-tone="dark"') . '>'
+        . ($danger ? '' : ' data-cp-confirm-tone="dark"') . $reasonAttrs . '>'
         . csrfField()
         . '<input type="hidden" name="action" value="' . cpEscape($action) . '">'
         . '<input type="hidden" name="vehicle_id" value="' . intval($vehicleId) . '">'

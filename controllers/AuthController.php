@@ -184,6 +184,14 @@ function handleLogin(PDO $db) {
         $passwordOk = false;
     }
 
+    // Right password but the Owner deactivated or archived the account (or the customer record):
+    // say so plainly (they also got an email with the reason). Only shown with the correct
+    // password, so it reveals nothing to others.
+    if ($user && $passwordOk && (intval($user['is_active']) !== 1 || !empty($user['archived_at'])
+            || ($user['role'] === 'Customer' && customerRecordIsInactive($db, $user['user_id'])))) {
+        throw new Exception(ACCOUNT_DEACTIVATED_MESSAGE);
+    }
+
     // An archived account (SRS UC13) is treated like a deactivated one: it never logs in
     if (!$user || intval($user['is_active']) !== 1 || !empty($user['archived_at']) || !$passwordOk) {
         recordRateLimitAttempt($db, $accountKey, LOGIN_MAX_ATTEMPTS, LOGIN_WINDOW_SECONDS, LOGIN_LOCK_SECONDS);

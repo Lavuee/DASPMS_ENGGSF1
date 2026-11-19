@@ -74,6 +74,16 @@
                 '<p class="cp-label">Please confirm</p>' +
                 '<h2 class="cp-modal-title" id="cpConfirmTitle"></h2>' +
                 '<p class="cp-muted" id="cpConfirmText"></p>' +
+                // Reason (only for forms with data-cp-confirm-reason), e.g. deactivating an account
+                '<div class="cp-confirm-reason" id="cpConfirmReasonWrap" hidden>' +
+                    '<label class="cp-label" for="cpConfirmReason" id="cpConfirmReasonLabel">Reason</label>' +
+                    '<select class="cp-input" id="cpConfirmReason"></select>' +
+                    '<div class="cp-confirm-other" id="cpConfirmOtherWrap" hidden>' +
+                        '<label class="cp-label" for="cpConfirmOther">Type the reason</label>' +
+                        '<input type="text" class="cp-input" id="cpConfirmOther" maxlength="150">' +
+                    '</div>' +
+                    '<p class="cp-confirm-error" id="cpConfirmError" role="alert" hidden></p>' +
+                '</div>' +
                 '<div class="cp-confirm-actions">' +
                     '<button type="button" class="cp-btn cp-btn-line" data-cp-confirm-no></button>' +
                     '<button type="button" class="cp-btn cp-btn-danger" data-cp-confirm-yes></button>' +
@@ -85,8 +95,15 @@
             if (event.target === wrap) closeConfirm();
         });
         wrap.querySelector('[data-cp-confirm-no]').addEventListener('click', closeConfirm);
+        wrap.querySelector('#cpConfirmReason').addEventListener('change', function () {
+            const other = this.value === 'Other';
+            wrap.querySelector('#cpConfirmOtherWrap').hidden = !other;
+            wrap.querySelector('#cpConfirmError').hidden = true;
+            if (other) wrap.querySelector('#cpConfirmOther').focus();
+        });
         wrap.querySelector('[data-cp-confirm-yes]').addEventListener('click', function () {
             const form = pendingForm;
+            if (form && form.dataset.cpConfirmReason && !copyReason(form)) return;
             closeConfirm();
             if (form) {
                 form.dataset.cpConfirmed = '1';
@@ -110,9 +127,63 @@
         confirmModal.querySelector('[data-cp-confirm-yes]').textContent = form.dataset.cpConfirmYes || 'Yes, continue';
         // data-cp-confirm-tone="dark" for a normal (not destructive) confirmation
         confirmModal.querySelector('[data-cp-confirm-yes]').className = 'cp-btn ' + (form.dataset.cpConfirmTone === 'dark' ? 'cp-btn-dark' : 'cp-btn-danger');
+        const asksReason = setUpReason(form);
         confirmModal.hidden = false;
         root.classList.add('cp-locked');
-        confirmModal.querySelector('[data-cp-confirm-no]').focus();
+        confirmModal.querySelector(asksReason ? '#cpConfirmReason' : '[data-cp-confirm-no]').focus();
+    }
+
+    /*
+        Reason in the confirm pop-up.
+        data-cp-confirm-reason="required" or "optional"
+        data-cp-confirm-reasons="Resigned|On leave"   (choices; "Other" with a text box is always added)
+        The chosen reason is sent in a hidden input named "reason".
+    */
+    function setUpReason(form) {
+        const wrap = confirmModal.querySelector('#cpConfirmReasonWrap');
+        const mode = form.dataset.cpConfirmReason || '';
+        wrap.hidden = mode === '';
+        if (mode === '') return false;
+
+        const select = wrap.querySelector('#cpConfirmReason');
+        const required = mode === 'required';
+        wrap.querySelector('#cpConfirmReasonLabel').textContent = required ? 'Reason' : 'Reason (optional)';
+        select.innerHTML = '';
+        select.add(new Option(required ? 'Choose a reason' : 'No reason given', ''));
+        (form.dataset.cpConfirmReasons || '').split('|').concat('Other').forEach(function (choice) {
+            if (choice.trim() !== '') select.add(new Option(choice.trim(), choice.trim()));
+        });
+        select.value = '';
+        wrap.querySelector('#cpConfirmOther').value = '';
+        wrap.querySelector('#cpConfirmOtherWrap').hidden = true;
+        wrap.querySelector('#cpConfirmError').hidden = true;
+        return true;
+    }
+
+    // Puts the chosen reason in the form; false (and a message) when a required reason is missing
+    function copyReason(form) {
+        const wrap = confirmModal.querySelector('#cpConfirmReasonWrap');
+        const select = wrap.querySelector('#cpConfirmReason');
+        const other = wrap.querySelector('#cpConfirmOther');
+        const error = wrap.querySelector('#cpConfirmError');
+        const reason = select.value === 'Other' ? other.value.trim() : select.value;
+
+        if (form.dataset.cpConfirmReason === 'required' && reason === '') {
+            error.textContent = select.value === 'Other' ? 'Type the reason.' : 'Choose a reason.';
+            error.hidden = false;
+            (select.value === 'Other' ? other : select).focus();
+            return false;
+        }
+
+        let input = form.querySelector('input[name="reason"]');
+        if (!input) {
+            input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'reason';
+            form.appendChild(input);
+        }
+        input.value = reason;
+        return true;
     }
 
     function closeConfirm() {

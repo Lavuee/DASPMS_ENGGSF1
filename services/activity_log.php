@@ -32,6 +32,27 @@ function logActivity(PDO $db, $action, $entityType, $entityId = null, $entityRef
     }
 }
 
+/*
+    Reason chosen in the confirm pop-up when a record is deactivated or archived
+    (data-cp-confirm-reason in assets/js/customer-portal.js). Stored in the Activity Log details.
+    $required: staff and customer records must have one; suppliers and vehicles may leave it empty.
+*/
+function postedStatusReason($required) {
+    $reason = trim(preg_replace('/\s+/u', ' ', (string) ($_POST['reason'] ?? '')));
+    $reason = mb_substr($reason, 0, 150);
+
+    if ($required && $reason === '') {
+        throw new Exception("Please choose a reason.");
+    }
+
+    return $reason;
+}
+
+// "Reason: Resigned" for the Activity Log (null when no reason was given)
+function reasonDetails($reason) {
+    return $reason !== '' ? 'Reason: ' . $reason : null;
+}
+
 // Readable label for a record, e.g. "JO-3959A", "ABC 1234", "Capacitors" (empty string if not found)
 function activityRef(PDO $db, $entityType, $id) {
     $queries = [

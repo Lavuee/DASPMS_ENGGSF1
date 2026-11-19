@@ -5,6 +5,7 @@ require_once __DIR__ . '/../services/activity_log.php';
 require_once __DIR__ . '/../config/Database.php';
 require_once __DIR__ . '/../models/User.php';
 require_once __DIR__ . '/../services/passwords.php';
+require_once __DIR__ . '/../services/account_notice.php';
 
 requirePermission('users.manage', '../views/auth/login.php');
 
@@ -107,11 +108,14 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
                 throw new Exception("Invalid staff account.");
             }
 
+            $reason = postedStatusReason(true);
             $user->user_id = $userId;
 
             if ($user->deactivate()) {
-                logActivity($db, 'Deactivated staff account', 'Staff account', $userId, activityRef($db, 'Staff account', $userId));
-                $_SESSION['success_message'] = ['Account deactivated', html_entity_decode((string) (activityRef($db, 'Staff account', $userId)), ENT_QUOTES, 'UTF-8')];
+                logActivity($db, 'Deactivated staff account', 'Staff account', $userId, activityRef($db, 'Staff account', $userId), reasonDetails($reason));
+                // Tell the staff member why, so the change does not surprise them at log in
+                $emailed = sendAccountStatusEmail($db, $userId, true, $reason);
+                $_SESSION['success_message'] = ['Account deactivated', html_entity_decode((string) (activityRef($db, 'Staff account', $userId)), ENT_QUOTES, 'UTF-8') . ($emailed ? ' · email sent' : ' · email not sent')];
             } else {
                 $_SESSION['error_message'] = "Failed to deactivate account. Owner account cannot be deactivated.";
             }
@@ -136,7 +140,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
 
             if ($user->reactivate()) {
                 logActivity($db, 'Reactivated staff account', 'Staff account', $userId, activityRef($db, 'Staff account', $userId));
-                $_SESSION['success_message'] = ['Account reactivated', html_entity_decode((string) (activityRef($db, 'Staff account', $userId)), ENT_QUOTES, 'UTF-8')];
+                $emailed = sendAccountStatusEmail($db, $userId, false);
+                $_SESSION['success_message'] = ['Account reactivated', html_entity_decode((string) (activityRef($db, 'Staff account', $userId)), ENT_QUOTES, 'UTF-8') . ($emailed ? ' · email sent' : ' · email not sent')];
             } else {
                 $_SESSION['error_message'] = "Failed to reactivate account. Restore an archived account first; the Owner account cannot be modified here.";
             }
@@ -153,8 +158,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
             }
 
             if ($action === 'archive') {
+                $reason = postedStatusReason(true);
                 $user->archive($userId, intval($_SESSION['user_id'] ?? 0));
-                logActivity($db, 'Archived staff account', 'Staff account', $userId, activityRef($db, 'Staff account', $userId));
+                logActivity($db, 'Archived staff account', 'Staff account', $userId, activityRef($db, 'Staff account', $userId), reasonDetails($reason));
                 $_SESSION['success_message'] = ['Account archived', html_entity_decode((string) (activityRef($db, 'Staff account', $userId) . ' · can no longer log in'), ENT_QUOTES, 'UTF-8')];
                 header("Location: ../views/staff/users.php?view=archived");
             } else {

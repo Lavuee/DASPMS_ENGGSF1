@@ -221,8 +221,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
                 throw new Exception("Invalid vehicle record.");
             }
 
+            $reason = postedStatusReason(false); // optional for vehicles
+
             if ($vehicle->deactivate()) {
-                logActivity($db, 'Deactivated vehicle', 'Vehicle', $vehicle->vehicle_id, activityRef($db, 'Vehicle', $vehicle->vehicle_id));
+                logActivity($db, 'Deactivated vehicle', 'Vehicle', $vehicle->vehicle_id, activityRef($db, 'Vehicle', $vehicle->vehicle_id), reasonDetails($reason));
                 $_SESSION['success_message'] = ['Vehicle deactivated', html_entity_decode((string) (activityRef($db, 'Vehicle', $vehicle->vehicle_id)), ENT_QUOTES, 'UTF-8')];
             } else {
                 $_SESSION['error_message'] = "Failed to deactivate vehicle record.";
@@ -268,8 +270,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
                 throw new Exception("Invalid vehicle record.");
             }
 
+            $reason = postedStatusReason(false);
+
             if ($vehicle->archive()) {
-                logActivity($db, 'Archived vehicle', 'Vehicle', $vehicle->vehicle_id, activityRef($db, 'Vehicle', $vehicle->vehicle_id));
+                logActivity($db, 'Archived vehicle', 'Vehicle', $vehicle->vehicle_id, activityRef($db, 'Vehicle', $vehicle->vehicle_id), reasonDetails($reason));
                 $_SESSION['success_message'] = ['Vehicle archived', html_entity_decode((string) (activityRef($db, 'Vehicle', $vehicle->vehicle_id)), ENT_QUOTES, 'UTF-8')];
             } else {
                 $_SESSION['error_message'] = "Deactivate this vehicle first, then archive it.";

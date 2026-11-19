@@ -1178,6 +1178,31 @@ textarea.cp-input {
     margin-top: 24px;
 }
 
+/* Reason asked in the confirm pop-up (deactivate / archive) */
+.cp-confirm-reason {
+    margin-top: 18px;
+}
+
+.cp-confirm-reason[hidden],
+.cp-confirm-other[hidden],
+.cp-confirm-error[hidden] {
+    display: none;
+}
+
+.cp-confirm-reason .cp-input {
+    width: 100%;
+}
+
+.cp-confirm-other {
+    margin-top: 12px;
+}
+
+.cp-confirm-error {
+    margin: 8px 0 0;
+    color: var(--cp-red);
+    font-size: 0.85rem;
+}
+
 /* ---------- 10. Cards, stats ---------- */
 .cp-card {
     background: var(--sheet);

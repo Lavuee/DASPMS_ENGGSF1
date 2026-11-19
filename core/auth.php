@@ -129,11 +129,28 @@ function endSessionWithMessage($message) {
     $_SESSION['error_message'] = $message;
 }
 
+// Shown when the Owner deactivated or archived the account (staff account or customer record)
+const ACCOUNT_DEACTIVATED_MESSAGE = "Your account has been deactivated, so you can't log in. Please contact the shop Owner if you have questions.";
+
+/*
+    A customer's online account follows their customer record: when the Owner sets the record to
+    Inactive or Archived (views/staff/customers.php), the customer can no longer log in.
+    No customer record yet = not blocked (the profile is created at log in).
+*/
+function customerRecordIsInactive(PDO $db, $userId) {
+    $stmt = $db->prepare("SELECT status FROM customer WHERE user_id = ? LIMIT 1");
+    $stmt->execute([intval($userId)]);
+    $status = $stmt->fetchColumn();
+    return $status !== false && $status !== 'Active';
+}
+
 /*
     Re-checks the account on every request so deactivation, role changes,
     password resets and lost verification take effect immediately.
+    $deactivated is set to true when the reason is a deactivated/archived account.
 */
-function sessionAccountIsValid() {
+function sessionAccountIsValid(&$deactivated = false) {
+    $deactivated = false;
     $db = (new Database())->getConnection();
     $stmt = $db->prepare("
         SELECT role, is_active, is_verified, password_changed_at, archived_at
@@ -144,7 +161,13 @@ function sessionAccountIsValid() {
     $stmt->execute([intval($_SESSION['user_id'] ?? 0)]);
     $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
-    if (!$user || intval($user['is_active']) !== 1 || !empty($user['archived_at']) || intval($user['is_verified']) !== 1) {
+    if ($user && (intval($user['is_active']) !== 1 || !empty($user['archived_at'])
+            || ($user['role'] === 'Customer' && customerRecordIsInactive($db, $_SESSION['user_id'])))) {
+        $deactivated = true;
+        return false;
+    }
+
+    if (!$user || intval($user['is_verified']) !== 1) {
         return false;
     }
 
@@ -173,8 +196,8 @@ function enforceSessionPolicies() {
         $message = "Your session has expired. Please log in again.";
     } elseif (!hash_equals((string)($_SESSION['fingerprint'] ?? ''), sessionFingerprint())) {
         $message = "Your session was ended for security reasons. Please log in again.";
-    } elseif (!sessionAccountIsValid()) {
-        $message = "Your account session is no longer valid. Please log in again.";
+    } elseif (!sessionAccountIsValid($deactivated)) {
+        $message = $deactivated ? ACCOUNT_DEACTIVATED_MESSAGE : "Your account session is no longer valid. Please log in again.";
     }
 
     if ($message !== null) {

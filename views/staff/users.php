@@ -196,9 +196,9 @@ $staffDialogs = '';
                                 <div class="sp-row-actions">
                                     <button type="button" class="cp-btn cp-btn-line cp-btn-sm" data-sp-open="#staffEdit<?= $userId ?>">Edit</button>
                                     <form action="../../controllers/UserController.php" method="POST"
-                                          data-cp-confirm="<?= $isActive ? 'This person can no longer log in until the account is reactivated.' : 'This person can log in again.' ?>"
+                                          data-cp-confirm="<?= $isActive ? 'This person can no longer log in until the account is reactivated. They get an email with the reason.' : 'This person can log in again. They get an email saying so.' ?>"
                                           data-cp-confirm-title="<?= $isActive ? 'Deactivate' : 'Reactivate' ?> this account?"
-                                          data-cp-confirm-yes="<?= $isActive ? 'Deactivate' : 'Reactivate' ?>" data-cp-confirm-no="Go back"<?= $isActive ? '' : ' data-cp-confirm-tone="dark"' ?>>
+                                          data-cp-confirm-yes="<?= $isActive ? 'Deactivate' : 'Reactivate' ?>" data-cp-confirm-no="Go back"<?= $isActive ? ' data-cp-confirm-reason="required" data-cp-confirm-reasons="Resigned or no longer working at the shop|On leave|Security concern"' : ' data-cp-confirm-tone="dark"' ?>>
                                         <?= csrfField() ?>
                                         <input type="hidden" name="action" value="<?= $isActive ? 'deactivate' : 'reactivate' ?>">
                                         <input type="hidden" name="user_id" value="<?= $userId ?>">
@@ -207,7 +207,8 @@ $staffDialogs = '';
                                     <?php if (!$isActive): ?>
                                         <form action="../../controllers/UserController.php" method="POST"
                                               data-cp-confirm="Archive this account? It will be hidden from the staff list and cannot log in. Its records stay in DASPMS."
-                                              data-cp-confirm-title="Archive this account?" data-cp-confirm-yes="Archive" data-cp-confirm-no="Go back">
+                                              data-cp-confirm-title="Archive this account?" data-cp-confirm-yes="Archive" data-cp-confirm-no="Go back"
+                                              data-cp-confirm-reason="required" data-cp-confirm-reasons="No longer working at the shop|Duplicate account">
                                             <?= csrfField() ?>
                                             <input type="hidden" name="action" value="archive">
                                             <input type="hidden" name="user_id" value="<?= $userId ?>">

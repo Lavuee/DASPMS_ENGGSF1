@@ -1162,7 +1162,7 @@ html.pub-menu-locked {
 .about-preview-caption {
     display: flex;
     justify-content: space-between;
-    align-items: flex-end;
+    align-items: flex-start; /* the label sits right under the photo, like a caption */
     gap: 1rem;
     margin-top: 0.6rem;
 }
@@ -1172,7 +1172,7 @@ html.pub-menu-locked {
     font-size: 0.75rem;
     letter-spacing: 0.14em;
     text-transform: uppercase;
-    padding-bottom: 0.35rem;
+    padding-top: 0.35rem;
 }
 
 .about-preview-since {
@@ -1503,6 +1503,7 @@ html.pub-menu-locked {
 .footer-bottom {
     border-top: 1px solid rgba(248, 246, 241, 0.15);
     padding-top: 1.75rem;
+    text-align: center;
 }
 
 .footer-bottom p {

@@ -56,9 +56,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
 
         elseif ($_POST['action'] === 'archive') {
             $id = intval($_POST['supplier_id'] ?? 0);
+            $reason = postedStatusReason(false); // optional for suppliers
             $stmt = $db->prepare("UPDATE supplier SET is_active = 0 WHERE supplier_id = ?");
             $stmt->execute([$id]);
-            logActivity($db, 'Archived supplier', 'Supplier', $id, activityRef($db, 'Supplier', $id));
+            logActivity($db, 'Archived supplier', 'Supplier', $id, activityRef($db, 'Supplier', $id), reasonDetails($reason));
             $_SESSION['success_message'] = ['Supplier archived', html_entity_decode((string) (activityRef($db, 'Supplier', $id)), ENT_QUOTES, 'UTF-8')];
             header("Location: ../views/staff/suppliers.php?view=archived");
             exit;
