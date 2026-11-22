@@ -3528,6 +3528,12 @@ textarea.cp-input {
     box-shadow: inset 0 0 0 2px rgba(184, 68, 26, 0.35);
 }
 
+/* The same − / + control in the cart (views/customer/customer_cart.php): a closed box of its own */
+.cpd-qty.cp-cart-qty {
+    height: 44px;
+    border-right: 1px solid var(--ink);
+}
+
 .cpd-subline {
     display: flex;
     justify-content: space-between;
@@ -4161,3 +4167,131 @@ html:not(.js) .cpd-tabpanels > .offerings-panel {
 @keyframes cpDoneFade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes cpDoneRise { from { opacity: 0; transform: translateY(14px) scale(0.98); } to { opacity: 1; transform: none; } }
 @keyframes cpDonePop { from { transform: scale(0.4); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ---------- Review your GCash payment (views/customer/customer_payment.php) ----------
+   One centered card, like a payment form: order, amounts, then the GCash button. */
+.cp-paybox-wrap {
+    max-width: 500px;
+    margin: 8px auto 0;
+}
+
+.cp-paybox-back {
+    display: inline-block;
+    margin-bottom: 16px;
+}
+
+.cp-paybox {
+    padding: 28px;
+    background: var(--sheet);
+    border: 1px solid var(--ink);
+    border-top: 4px solid var(--accent);
+}
+
+.cp-paybox-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+}
+
+.cp-paybox-head .cp-muted {
+    margin: 6px 0 0;
+}
+
+.cp-paybox-order {
+    margin: 24px 0 10px;
+}
+
+.cp-paybox-item {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 0;
+    border-top: 1px solid var(--line);
+}
+
+.cp-paybox-thumb {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    background: var(--paper, #fff);
+    border: 1px solid var(--line);
+    overflow: hidden;
+}
+
+/* Same as the cart thumbnails: the whole part shows, not a zoomed crop */
+.cp-paybox-thumb img {
+    width: 84%;
+    height: 84%;
+    object-fit: contain;
+}
+
+.cp-paybox-thumb .cp-letter {
+    font-size: 1.4rem;
+}
+
+.cp-paybox-rows {
+    margin: 0;
+    border-top: 1px solid var(--ink);
+}
+
+.cp-paybox-rows > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.92rem;
+}
+
+.cp-paybox-rows dt {
+    color: var(--ink-2);
+    font-weight: 400;
+}
+
+.cp-paybox-rows dd {
+    margin: 0;
+    color: var(--ink);
+    text-align: right;
+}
+
+.cp-paybox-total {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+    margin: 18px 0 20px;
+}
+
+.cp-paybox-total span {
+    color: var(--ink-2);
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.cp-paybox-total strong {
+    color: var(--ink);
+    font-size: 1.9rem;
+    font-weight: 500;
+    line-height: 1;
+}
+
+.cp-paybox-later {
+    display: block;
+    width: fit-content;
+    margin: 14px auto 0;
+}
+
+@media (max-width: 575.98px) {
+    .cp-paybox {
+        padding: 22px 18px;
+    }
+
+    .cp-paybox-total strong {
+        font-size: 1.6rem;
+    }
+}

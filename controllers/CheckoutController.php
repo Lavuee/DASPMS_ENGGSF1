@@ -245,15 +245,10 @@ try {
     // Reserved items leave the saved cart too.
     cartSaveToDb($db);
 
+    // GCash: show the "Review your payment" page first; its button opens PayMongo (PaymentController)
     if (isOnlinePaymentMethod($paymentMethod)) {
-        try {
-            header("Location: " . startOnlinePayment($db, $order_id, $customer_id));
-            exit;
-        } catch (Exception $e) {
-            $_SESSION['error_message'] = "Your reservation was saved, but we could not open the GCash payment page: " . $e->getMessage() . " Use the Pay with GCash button on your order to try again.";
-            header("Location: ../views/customer/dashboard_customer.php#myOrdersSection");
-            exit;
-        }
+        header("Location: ../views/customer/customer_payment.php?order_id=" . intval($order_id));
+        exit;
     }
 
     cpDoneQueue([

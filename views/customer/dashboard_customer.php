@@ -960,8 +960,11 @@ $customerFirstName = $_SESSION['first_name'] ?? 'Customer';
                                 $totalAmount = floatval($order['total_amount'] ?? 0);
                                 $recordedPaid = max($totalAmount - $balanceDue, 0);
 
+                                // The invoice is made at "Ready for Pickup". Before that, a verified GCash payment
+                                // already counts as paid (same rule the invoice uses, models/Billing.php)
                                 if ($paymentStatus === 'No Invoice') {
-                                    $recordedPaid = 0;
+                                    $recordedPaid = isCustomerGcashOrder($paymentMethod) && $gcashStatus === 'Verified' ? min($gcashAmount, $totalAmount) : 0;
+                                    $balanceDue = max($totalAmount - $recordedPaid, 0);
                                 }
 
                                 $shopPaidAmount = 0;
@@ -1022,14 +1025,10 @@ $customerFirstName = $_SESSION['first_name'] ?? 'Customer';
                                             <?php if ($gcashStatus === 'Awaiting Payment' && ($order['status'] ?? '') === 'Pending'): ?>
                                                 <div class="cp-pay-card">
                                                     <p>Your reservation is waiting for its GCash payment.</p>
-                                                    <form method="POST" action="../../controllers/PaymentController.php" class="m-0">
-                                                        <?= csrfField() ?>
-                                                        <input type="hidden" name="action" value="pay">
-                                                        <input type="hidden" name="order_id" value="<?php echo intval($order['order_id']); ?>">
-                                                        <button type="submit" class="cp-btn cp-btn-dark cp-btn-sm cp-btn-block">
-                                                            Pay <?php echo cpMoney($gcashAmount); ?> with GCash
-                                                        </button>
-                                                    </form>
+                                                    <?php // Opens "Review your payment" first, then PayMongo ?>
+                                                    <a href="customer_payment.php?order_id=<?php echo intval($order['order_id']); ?>" class="cp-btn cp-btn-dark cp-btn-sm cp-btn-block">
+                                                        Pay <?php echo cpMoney($gcashAmount); ?> with GCash
+                                                    </a>
                                                 </div>
                                             <?php endif; ?>
                                         <?php endif; ?>

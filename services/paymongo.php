@@ -88,27 +88,36 @@ function paymongoRequest($method, $path, array $body = null) {
     Creates a hosted checkout session limited to GCash.
     Returns ['id', 'checkout_url', 'payment_intent_id', 'livemode'].
 */
-function paymongoCreateCheckoutSession($amount, $itemName, $description, $referenceNumber, array $metadata, $successUrl, $cancelUrl) {
+function paymongoCreateCheckoutSession($amount, $itemName, $description, $referenceNumber, array $metadata, $successUrl, $cancelUrl, array $billing = []) {
+    $attributes = [
+        'line_items' => [[
+            'name' => $itemName,
+            'amount' => toCentavos($amount),
+            'currency' => 'PHP',
+            'quantity' => 1
+        ]],
+        'payment_method_types' => ['gcash'],
+        'description' => $description,
+        'reference_number' => $referenceNumber,
+        'metadata' => array_map('strval', $metadata),
+        'success_url' => $successUrl,
+        'cancel_url' => $cancelUrl,
+        'send_email_receipt' => false,
+        'show_description' => true,
+        'show_line_items' => true
+    ];
+
+    // Customer name and email, so the checkout page does not ask for them again
+    $billing = array_filter([
+        'name' => trim((string) ($billing['name'] ?? '')),
+        'email' => filter_var((string) ($billing['email'] ?? ''), FILTER_VALIDATE_EMAIL) ?: '',
+    ], 'strlen');
+    if (!empty($billing['name']) && !empty($billing['email'])) {
+        $attributes['billing'] = $billing;
+    }
+
     $response = paymongoRequest('POST', '/checkout_sessions', [
-        'data' => [
-            'attributes' => [
-                'line_items' => [[
-                    'name' => $itemName,
-                    'amount' => toCentavos($amount),
-                    'currency' => 'PHP',
-                    'quantity' => 1
-                ]],
-                'payment_method_types' => ['gcash'],
-                'description' => $description,
-                'reference_number' => $referenceNumber,
-                'metadata' => array_map('strval', $metadata),
-                'success_url' => $successUrl,
-                'cancel_url' => $cancelUrl,
-                'send_email_receipt' => false,
-                'show_description' => true,
-                'show_line_items' => true
-            ]
-        ]
+        'data' => ['attributes' => $attributes]
     ]);
 
     $session = $response['data'] ?? [];

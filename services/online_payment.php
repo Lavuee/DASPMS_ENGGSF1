@@ -76,6 +76,21 @@ function startOnlinePayment(PDO $db, $orderId, $customerId) {
     $transactionId = $transactions->create($orderId, $customerId, $purpose, $amount);
     $returnUrl = appBaseUrl() . '/controllers/PaymentController.php?action=return&txn=' . $transactionId;
 
+    // Name and email for PayMongo's checkout page, so the customer does not type them again
+    $stmtCustomer = $db->prepare("
+        SELECT c.first_name, c.last_name, COALESCE(NULLIF(u.email, ''), c.email) AS email
+        FROM customer c
+        LEFT JOIN user u ON u.user_id = c.user_id
+        WHERE c.customer_id = ?
+        LIMIT 1
+    ");
+    $stmtCustomer->execute([intval($customerId)]);
+    $customer = $stmtCustomer->fetch(PDO::FETCH_ASSOC) ?: [];
+    $billing = [
+        'name' => trim(($customer['first_name'] ?? '') . ' ' . ($customer['last_name'] ?? '')),
+        'email' => $customer['email'] ?? '',
+    ];
+
     try {
         $session = paymongoCreateCheckoutSession(
             $amount,
@@ -84,7 +99,8 @@ function startOnlinePayment(PDO $db, $orderId, $customerId) {
             "PO-{$orderId}-T{$transactionId}",
             ['part_order_id' => $orderId, 'transaction_id' => $transactionId],
             $returnUrl,
-            $returnUrl . '&cancelled=1'
+            $returnUrl . '&cancelled=1',
+            $billing
         );
     } catch (Exception $e) {
         $transactions->setStatus($transactionId, 'Failed');

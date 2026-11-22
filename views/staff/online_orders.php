@@ -277,7 +277,12 @@ $orderDialogs = '';
                         $gcashVerificationStatus = $isGcash ? 'Pending Verification' : 'Not Required';
                     }
                     $gcashVerifierName = trim(($row['gcash_verifier_first_name'] ?? '') . ' ' . ($row['gcash_verifier_last_name'] ?? ''));
-                    $shopPaidAmount = $isGcash ? max($amountPaid - $gcashAmount, 0) : $amountPaid;
+                    // GCash counts as paid only once verified (same rule the invoice uses, models/Billing.php)
+                    $gcashPaidAmount = $isGcash && $gcashVerificationStatus === 'Verified' ? min($gcashAmount, floatval($row['total_amount'] ?? 0)) : 0;
+                    $shopPaidAmount = $isGcash ? max($amountPaid - $gcashPaidAmount, 0) : $amountPaid;
+                    // The invoice is made at "Ready for Pickup"; before that, show what is still left to pay
+                    $hasInvoice = $paymentStatus !== 'No Invoice';
+                    $balanceDue = $hasInvoice ? floatval($row['balance_due'] ?? 0) : max(floatval($row['total_amount'] ?? 0) - $gcashPaidAmount, 0);
                     $allowedNextStatuses = getAllowedNextStatuses($status, $paymentStatus, $paymentMethod, $gcashVerificationStatus, $amountPaid);
                     $canVerifyGcash = $isGcash && !in_array($status, ['Completed', 'Cancelled'], true) && !in_array($gcashVerificationStatus, ['Verified', 'Awaiting Payment'], true);
                     $hasActions = !empty($allowedNextStatuses) || $canVerifyGcash;
@@ -342,8 +347,8 @@ $orderDialogs = '';
                                     <div><dt>Reference</dt><dd class="sp-mono"><?= cpEscape($gcashReference !== '' ? $gcashReference : '—') ?></dd></div>
                                     <div><dt>Order status</dt><dd><?= cpBadge($status) ?></dd></div>
                                     <div><dt>Invoice</dt><dd><?= cpBadge($paymentStatus) ?></dd></div>
-                                    <div><dt><?= $isGcash ? 'Paid (GCash / shop)' : 'Paid at shop' ?></dt><dd class="sp-mono"><?= $isGcash ? cpMoney($gcashAmount) . ' / ' . cpMoney($shopPaidAmount) : cpMoney($shopPaidAmount) ?></dd></div>
-                                    <div><dt>Balance</dt><dd class="sp-mono"><?= cpMoney($row['balance_due'] ?? 0) ?></dd></div>
+                                    <div><dt><?= $isGcash ? 'Paid (GCash / shop)' : 'Paid at shop' ?></dt><dd class="sp-mono"><?= $isGcash ? cpMoney($gcashPaidAmount) . ' / ' . cpMoney($shopPaidAmount) : cpMoney($shopPaidAmount) ?></dd></div>
+                                    <div><dt>Balance</dt><dd class="sp-mono"><?= cpMoney($balanceDue) ?><?php if (!$hasInvoice && $balanceDue > 0): ?><span class="cp-hint d-block">Paid at the shop on pickup</span><?php endif; ?></dd></div>
                                     <?php if ($pickupNotes !== ''): ?>
                                         <div class="is-wide"><dt>Pickup note</dt><dd class="sp-fact-text"><?= cpEscape($pickupNotes) ?></dd></div>
                                     <?php endif; ?>

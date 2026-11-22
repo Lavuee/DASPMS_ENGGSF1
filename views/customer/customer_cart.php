@@ -110,13 +110,14 @@ function partImagePath($image)
                                     </form>
                                 </div>
 
-                                <?php // Quantity: ▲ / ▼ inside the box save the change by themselves (no Update button) ?>
+                                <?php // Quantity: − / + (same control as the part details page) save the change by themselves (no Update button) ?>
                                 <form action="../../controllers/CartController.php" method="POST" class="d-flex align-items-center gap-2" data-cart-qty>
                                     <?= csrfField() ?>
                                     <input type="hidden" name="action" value="update">
                                     <input type="hidden" name="part_id" value="<?php echo intval($part_id); ?>">
 
-                                    <div class="cp-stepper cp-qty-box">
+                                    <div class="cpd-qty cp-cart-qty">
+                                        <button type="button" data-qty-step="-1" aria-label="Decrease quantity"<?php echo intval($item['qty']) <= 1 ? ' disabled' : ''; ?>>−</button>
                                         <label class="visually-hidden" for="qty<?php echo intval($part_id); ?>">Quantity</label>
                                         <input
                                             type="number"
@@ -128,10 +129,7 @@ function partImagePath($image)
                                             inputmode="numeric"
                                             required
                                         >
-                                        <span class="cp-qty-arrows">
-                                            <button type="button" data-qty-step="1" aria-label="Increase quantity"<?php echo intval($item['qty']) >= intval($item['stock']) ? ' disabled' : ''; ?>>&#9650;</button>
-                                            <button type="button" data-qty-step="-1" aria-label="Decrease quantity"<?php echo intval($item['qty']) <= 1 ? ' disabled' : ''; ?>>&#9660;</button>
-                                        </span>
+                                        <button type="button" data-qty-step="1" aria-label="Increase quantity"<?php echo intval($item['qty']) >= intval($item['stock']) ? ' disabled' : ''; ?>>+</button>
                                     </div>
                                     <noscript><button type="submit" class="cp-link">Update</button></noscript>
                                 </form>
@@ -205,9 +203,8 @@ function partImagePath($image)
                             <?php endif; ?>
                         </div>
 
+                        <?php // Shown only for GCash Down Payment: the amount to pay now ?>
                         <div id="gcashFields" class="cp-pay-card mt-3">
-                            <p>After you reserve, you will be taken to PayMongo's secure checkout page to pay with GCash. Your payment is confirmed automatically once PayMongo receives it.</p>
-
                             <div id="gcashDownpaymentBox" class="cp-field">
                                 <label for="gcashPaymentAmount">GCash down payment amount *</label>
                                 <input
@@ -220,10 +217,6 @@ function partImagePath($image)
                                     placeholder="Enter amount to pay now through GCash"
                                 >
                                 <p class="cp-hint">Minimum ₱<?= number_format($onlineMinimum, 2) ?>. Down payment must be less than the selected total. The remaining balance will be paid at the shop.</p>
-                            </div>
-
-                            <div id="gcashFullNote">
-                                <p class="mb-0">Full payment amount will match the selected total: <strong class="cp-mono" id="gcashFullAmountDisplay">₱0.00</strong>.</p>
                             </div>
                         </div>
 
@@ -288,7 +281,27 @@ function partImagePath($image)
 </main>
 
 <script>
-// Cart quantity: ▲ / ▼ change it by 1 (1 to stock) and save after a short pause, so fast clicks send one request.
+// Saving a quantity reloads the page, so the ticked items are kept in this tab and ticked again after it.
+const CART_CHECKED_KEY = 'cpCartChecked';
+
+function rememberCheckedItems() {
+    try {
+        const ids = Array.from(document.querySelectorAll('.cart-check:checked')).map(function (c) { return c.value; });
+        sessionStorage.setItem(CART_CHECKED_KEY, JSON.stringify(ids));
+    } catch (e) { /* storage blocked: the ticks are simply not kept */ }
+}
+
+function takeRememberedItems() {
+    try {
+        const ids = JSON.parse(sessionStorage.getItem(CART_CHECKED_KEY) || '[]');
+        sessionStorage.removeItem(CART_CHECKED_KEY);
+        return Array.isArray(ids) ? ids.map(String) : [];
+    } catch (e) {
+        return [];
+    }
+}
+
+// Cart quantity: − / + change it by 1 (1 to stock) and save after a short pause, so fast clicks send one request.
 // Typing a number saves on change / Enter. CartController still checks the stock on the server.
 document.querySelectorAll('form[data-cart-qty]').forEach(function (form) {
     const input = form.querySelector('input[name="quantity"]');
@@ -307,7 +320,10 @@ document.querySelectorAll('form[data-cart-qty]').forEach(function (form) {
     function save(delay) {
         clearTimeout(timer);
         timer = setTimeout(function () {
-            if (input.value !== start) form.submit();
+            if (input.value !== start) {
+                rememberCheckedItems();
+                form.submit();
+            }
         }, delay);
     }
 
@@ -368,8 +384,6 @@ const onlineMinimum = <?= json_encode((float) $onlineMinimum) ?>;
 const gcashFields = document.getElementById('gcashFields');
 const gcashDownpaymentBox = document.getElementById('gcashDownpaymentBox');
 const gcashPaymentAmount = document.getElementById('gcashPaymentAmount');
-const gcashFullNote = document.getElementById('gcashFullNote');
-const gcashFullAmountDisplay = document.getElementById('gcashFullAmountDisplay');
 
 let selectedTotal = 0;
 
@@ -401,10 +415,6 @@ function updateSelectedSummary() {
         selectedTotalDisplay.textContent = formatCurrency(total);
     }
 
-    if (gcashFullAmountDisplay) {
-        gcashFullAmountDisplay.textContent = formatCurrency(total);
-    }
-
     if (reserveBtn) {
         reserveBtn.disabled = count === 0;
     }
@@ -429,22 +439,18 @@ function togglePaymentFields() {
     }
 
     const method = paymentMethod.value;
-    const isGcash = method === 'GCash Down Payment' || method === 'GCash Full Payment';
 
     if (paymentSummaryDisplay) {
         paymentSummaryDisplay.textContent = method === 'Cash on Pickup' ? 'At Shop' : method;
     }
 
+    // Only GCash Down Payment needs a box (the amount to pay now); Full Payment uses the selected total
     if (gcashFields) {
-        gcashFields.style.display = isGcash ? 'block' : 'none';
+        gcashFields.style.display = method === 'GCash Down Payment' ? 'block' : 'none';
     }
 
     if (gcashDownpaymentBox) {
         gcashDownpaymentBox.style.display = method === 'GCash Down Payment' ? 'flex' : 'none';
-    }
-
-    if (gcashFullNote) {
-        gcashFullNote.style.display = method === 'GCash Full Payment' ? 'block' : 'none';
     }
 
     if (gcashPaymentAmount) {
@@ -509,6 +515,12 @@ if (reserveForm) {
         }
     });
 }
+
+// Tick again the items that were ticked before a quantity change reloaded the page
+const rememberedItems = takeRememberedItems();
+itemChecks.forEach(check => {
+    if (rememberedItems.includes(check.value)) check.checked = true;
+});
 
 updateSelectedSummary();
 togglePaymentFields();
