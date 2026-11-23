@@ -117,12 +117,12 @@ function startOnlinePayment(PDO $db, $orderId, $customerId) {
     ('Paid', 'Pending', 'Expired', ...). The gateway is the only source of truth:
     amounts, currency and mode must match what this app requested.
 */
-function syncPaymentTransaction(PDO $db, array $txn) {
+function syncPaymentTransaction(PDO $db, array $txn, $timeoutSeconds = 30) {
     if ($txn['status'] !== 'Pending' || empty($txn['checkout_session_id'])) {
         return $txn['status'];
     }
 
-    $session = paymongoRetrieveCheckoutSession($txn['checkout_session_id']);
+    $session = paymongoRetrieveCheckoutSession($txn['checkout_session_id'], $timeoutSeconds);
     $attributes = $session['attributes'] ?? [];
     $transactions = new PaymentTransaction($db);
 
@@ -154,6 +154,85 @@ function syncPaymentTransaction(PDO $db, array $txn) {
     }
 
     return 'Pending';
+}
+
+/*
+    Catch-up check for payments PayMongo has not told us about yet. The webhook cannot
+    reach a localhost server, and a customer may close the tab before PayMongo redirects
+    them back, so pages that show GCash orders call this to ask PayMongo directly.
+    $customerId limits it to one customer; $orderId to one order. Best effort: a gateway
+    error never stops the page from loading. Returns how many payments were newly confirmed.
+
+    Kept fast because it runs while a page loads: each PayMongo call has a short timeout,
+    the whole check stops after SYNC_PENDING_BUDGET_SECONDS, and a transaction checked in
+    the last SYNC_PENDING_RECHECK_SECONDS is skipped (updated_at marks the last check), so
+    an abandoned checkout is not asked about again on every page load.
+*/
+const SYNC_PENDING_CALL_TIMEOUT_SECONDS = 5;
+const SYNC_PENDING_BUDGET_SECONDS = 8;
+const SYNC_PENDING_RECHECK_SECONDS = 60;
+
+function syncPendingOnlinePayments(PDO $db, $customerId = null, $orderId = null, $limit = 10) {
+    if (!paymongoIsConfigured()) {
+        return 0;
+    }
+
+    $sql = "
+        SELECT *
+        FROM payment_transaction
+        WHERE status = 'Pending'
+          AND checkout_session_id IS NOT NULL
+          AND created_at >= (NOW() - INTERVAL 7 DAY)
+          AND COALESCE(updated_at, created_at) < (NOW() - INTERVAL " . SYNC_PENDING_RECHECK_SECONDS . " SECOND)
+    ";
+    $params = [];
+
+    if ($customerId !== null) {
+        $sql .= " AND customer_id = ?";
+        $params[] = intval($customerId);
+    }
+
+    if ($orderId !== null) {
+        $sql .= " AND part_order_id = ?";
+        $params[] = intval($orderId);
+    }
+
+    $sql .= " ORDER BY transaction_id DESC LIMIT " . max(1, intval($limit));
+
+    $confirmed = 0;
+    $deadline = microtime(true) + SYNC_PENDING_BUDGET_SECONDS;
+
+    try {
+        $stmt = $db->prepare($sql);
+        $stmt->execute($params);
+        $markChecked = $db->prepare("UPDATE payment_transaction SET updated_at = NOW() WHERE transaction_id = ? AND status = 'Pending'");
+
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $txn) {
+            $remaining = $deadline - microtime(true);
+
+            if ($remaining < 1) {
+                break; // the rest are checked on a later page load
+            }
+
+            try {
+                $status = syncPaymentTransaction($db, $txn, min(SYNC_PENDING_CALL_TIMEOUT_SECONDS, (int) floor($remaining)));
+
+                if ($status === 'Paid') {
+                    $confirmed++;
+                } elseif ($status === 'Pending') {
+                    $markChecked->execute([$txn['transaction_id']]);
+                }
+            } catch (Exception $e) {
+                // Also counts as a check, so a gateway outage doesn't slow every page load.
+                $markChecked->execute([$txn['transaction_id']]);
+                error_log("DASPMS PAYMENT: catch-up check failed for transaction {$txn['transaction_id']}: " . $e->getMessage());
+            }
+        }
+    } catch (Exception $e) {
+        error_log("DASPMS PAYMENT: catch-up lookup failed: " . $e->getMessage());
+    }
+
+    return $confirmed;
 }
 
 // Stops open checkouts for an order (e.g. when the shop cancels it). Best effort.

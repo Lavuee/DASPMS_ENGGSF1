@@ -449,7 +449,7 @@ class PartOrder {
                 cancelled_at = NOW(),
                 cancelled_by = ?
             WHERE order_id = ?
-        ")->execute([htmlspecialchars(strip_tags($reason)), $user_id, intval($order_id)]);
+        ")->execute([strip_tags($reason), $user_id, intval($order_id)]);
     }
 
     /*

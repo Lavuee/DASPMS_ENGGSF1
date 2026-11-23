@@ -26,6 +26,10 @@ if (!$customer_id) {
         [['label' => 'Contact the shop', 'href' => 'views/public/contact.php', 'primary' => true], ['label' => '← Back to home', 'href' => '']]);
 }
 
+// Confirm any GCash payment PayMongo has not reported yet (e.g. the customer closed the tab after paying)
+require_once __DIR__ . '/../../services/online_payment.php';
+syncPendingOnlinePayments($db, $customer_id, null, 5);
+
 $stmtVehicles = $db->prepare("
     SELECT *
     FROM vehicle

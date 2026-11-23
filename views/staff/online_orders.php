@@ -5,9 +5,13 @@ requirePermission('online_orders.manage');
 
 require_once __DIR__ . '/../../config/Database.php';
 require_once __DIR__ . '/../../models/PartOrder.php';
+require_once __DIR__ . '/../../services/online_payment.php';
 require_once __DIR__ . '/../components/staff_ui.php';
 
 $db = (new Database())->getConnection();
+
+// Confirm GCash payments PayMongo has not reported yet, so staff see the real status
+syncPendingOnlinePayments($db);
 
 // Release unpaid web-order reservations older than RESERVATION_HOLD_DAYS (SRS)
 (new PartOrder($db))->expireStaleReservations();

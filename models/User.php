@@ -45,11 +45,11 @@ class User {
 
         $stmt = $this->conn->prepare($query);
 
-        $this->first_name = htmlspecialchars(strip_tags(trim($this->first_name)));
-        $this->middle_name = htmlspecialchars(strip_tags(trim($this->middle_name ?? '')));
-        $this->last_name = htmlspecialchars(strip_tags(trim($this->last_name)));
-        $this->username = htmlspecialchars(strip_tags(trim($this->username)));
-        $this->role = htmlspecialchars(strip_tags(trim($this->role)));
+        $this->first_name = strip_tags(trim($this->first_name));
+        $this->middle_name = strip_tags(trim($this->middle_name ?? ''));
+        $this->last_name = strip_tags(trim($this->last_name));
+        $this->username = strip_tags(trim($this->username));
+        $this->role = strip_tags(trim($this->role));
 
         $hashed_password = password_hash($raw_password, PASSWORD_DEFAULT);
 
@@ -80,11 +80,11 @@ class User {
 
         $stmt = $this->conn->prepare($query);
 
-        $this->first_name = htmlspecialchars(strip_tags(trim($this->first_name)));
-        $this->middle_name = htmlspecialchars(strip_tags(trim($this->middle_name ?? '')));
-        $this->last_name = htmlspecialchars(strip_tags(trim($this->last_name)));
-        $this->username = htmlspecialchars(strip_tags(trim($this->username)));
-        $this->role = htmlspecialchars(strip_tags(trim($this->role)));
+        $this->first_name = strip_tags(trim($this->first_name));
+        $this->middle_name = strip_tags(trim($this->middle_name ?? ''));
+        $this->last_name = strip_tags(trim($this->last_name));
+        $this->username = strip_tags(trim($this->username));
+        $this->role = strip_tags(trim($this->role));
         $this->user_id = intval($this->user_id);
 
         $stmt->bindParam(":first_name", $this->first_name);
@@ -224,7 +224,7 @@ class User {
         $query .= " LIMIT 1";
 
         $stmt = $this->conn->prepare($query);
-        $cleanUsername = htmlspecialchars(strip_tags(trim($username)));
+        $cleanUsername = strip_tags(trim($username));
 
         $stmt->bindParam(":username", $cleanUsername);
 

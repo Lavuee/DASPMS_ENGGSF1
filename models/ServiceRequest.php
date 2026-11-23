@@ -127,7 +127,7 @@ class ServiceRequest {
         $customerId = intval($data['customer_id']);
         $vehicleId = intval($data['vehicle_id']);
         $serviceId = intval($data['service_id']);
-        $concern = htmlspecialchars(strip_tags(trim($data['concern_description'])));
+        $concern = strip_tags(trim($data['concern_description']));
         $preferredDate = $data['preferred_appointment_date'];
         $preferredTime = !empty($data['preferred_appointment_time']) ? $data['preferred_appointment_time'] : null;
 
@@ -342,7 +342,7 @@ class ServiceRequest {
                 ':created_by' => intval($reviewed_by),
                 ':assigned_mechanic_id' => intval($assigned_mechanic_id),
                 ':job_order_number' => $joNumber,
-                ':description' => htmlspecialchars(strip_tags($description)),
+                ':description' => strip_tags($description),
                 ':estimated_cost' => floatval($estimated_cost),
                 ':requires_down_payment' => $requiresDownPayment,
                 ':down_payment_amount' => $downPaymentAmount,
@@ -433,7 +433,7 @@ class ServiceRequest {
 
         $stmt = $this->conn->prepare($query);
 
-        $cleanReason = htmlspecialchars(strip_tags(trim($reason)));
+        $cleanReason = strip_tags(trim($reason));
         $reviewedBy = intval($reviewed_by);
         $requestId = intval($service_request_id);
 

@@ -6,7 +6,7 @@
     (action=pay), the same as before, so paying and confirming work exactly as they did.
 */
 require_once __DIR__ . '/../../core/auth.php';
-require_once __DIR__ . '/../../services/paymongo.php';
+require_once __DIR__ . '/../../services/online_payment.php';
 require_once __DIR__ . '/../../config/Database.php';
 
 requirePermission('shop.pay_online');
@@ -14,6 +14,9 @@ requirePermission('shop.pay_online');
 $db = (new Database())->getConnection();
 $customerId = intval($_SESSION['customer_id'] ?? 0);
 $orderId = intval($_GET['order_id'] ?? 0);
+
+// If this order was already paid on PayMongo, the check below sends the customer back to My Orders
+syncPendingOnlinePayments($db, $customerId, $orderId, 3);
 
 $stmt = $db->prepare("
     SELECT order_id, order_date, status, total_amount, payment_method, gcash_payment_amount,

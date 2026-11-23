@@ -88,12 +88,12 @@ class Vehicle {
         $stmt = $this->conn->prepare($query);
 
         $this->customer_id = intval($this->customer_id);
-        $this->plate_number = htmlspecialchars(strip_tags(strtoupper(trim($this->plate_number))));
-        $this->make = htmlspecialchars(strip_tags(trim($this->make)));
-        $this->model = htmlspecialchars(strip_tags(trim($this->model)));
-        $this->year = htmlspecialchars(strip_tags(trim($this->year)));
-        $this->color = htmlspecialchars(strip_tags(trim($this->color)));
-        $this->notes = htmlspecialchars(strip_tags(trim($this->notes ?? '')));
+        $this->plate_number = strip_tags(strtoupper(trim($this->plate_number)));
+        $this->make = strip_tags(trim($this->make));
+        $this->model = strip_tags(trim($this->model));
+        $this->year = strip_tags(trim($this->year));
+        $this->color = strip_tags(trim($this->color));
+        $this->notes = strip_tags(trim($this->notes ?? ''));
 
         $notesValue = $this->notes !== '' ? $this->notes : null;
 
@@ -128,12 +128,12 @@ class Vehicle {
 
         $this->vehicle_id = intval($this->vehicle_id);
         $this->customer_id = intval($this->customer_id);
-        $this->plate_number = htmlspecialchars(strip_tags(strtoupper(trim($this->plate_number))));
-        $this->make = htmlspecialchars(strip_tags(trim($this->make)));
-        $this->model = htmlspecialchars(strip_tags(trim($this->model)));
-        $this->year = htmlspecialchars(strip_tags(trim($this->year)));
-        $this->color = htmlspecialchars(strip_tags(trim($this->color)));
-        $this->notes = htmlspecialchars(strip_tags(trim($this->notes ?? '')));
+        $this->plate_number = strip_tags(strtoupper(trim($this->plate_number)));
+        $this->make = strip_tags(trim($this->make));
+        $this->model = strip_tags(trim($this->model));
+        $this->year = strip_tags(trim($this->year));
+        $this->color = strip_tags(trim($this->color));
+        $this->notes = strip_tags(trim($this->notes ?? ''));
 
         $notesValue = $this->notes !== '' ? $this->notes : null;
 
@@ -174,12 +174,12 @@ class Vehicle {
 
         $this->vehicle_id = intval($this->vehicle_id);
         $customerId = intval($customer_id);
-        $this->plate_number = htmlspecialchars(strip_tags(strtoupper(trim($this->plate_number))));
-        $this->make = htmlspecialchars(strip_tags(trim($this->make)));
-        $this->model = htmlspecialchars(strip_tags(trim($this->model)));
-        $this->year = htmlspecialchars(strip_tags(trim($this->year)));
-        $this->color = htmlspecialchars(strip_tags(trim($this->color)));
-        $this->notes = htmlspecialchars(strip_tags(trim($this->notes ?? '')));
+        $this->plate_number = strip_tags(strtoupper(trim($this->plate_number)));
+        $this->make = strip_tags(trim($this->make));
+        $this->model = strip_tags(trim($this->model));
+        $this->year = strip_tags(trim($this->year));
+        $this->color = strip_tags(trim($this->color));
+        $this->notes = strip_tags(trim($this->notes ?? ''));
 
         $notesValue = $this->notes !== '' ? $this->notes : null;
 

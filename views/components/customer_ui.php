@@ -6,7 +6,9 @@
 require_once __DIR__ . '/../../core/helpers.php';
 
 function cpEscape($value) {
-    return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+    // Decode first: records saved before text was stored as plain text still hold
+    // entities like "&amp;", which would otherwise show on screen as "&amp;".
+    return htmlspecialchars(html_entity_decode((string) $value, ENT_QUOTES | ENT_HTML5, 'UTF-8'), ENT_QUOTES, 'UTF-8');
 }
 
 /*

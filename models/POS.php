@@ -55,15 +55,15 @@ class POS {
                 $customerId = null;
 
                 $walkinCustomerName = $walkinCustomerName !== ''
-                    ? htmlspecialchars(strip_tags($walkinCustomerName))
+                    ? strip_tags($walkinCustomerName)
                     : null;
 
                 $walkinContactNumber = $walkinContactNumber !== ''
-                    ? htmlspecialchars(strip_tags($walkinContactNumber))
+                    ? strip_tags($walkinContactNumber)
                     : null;
 
                 $walkinAddress = $walkinAddress !== ''
-                    ? htmlspecialchars(strip_tags($walkinAddress))
+                    ? strip_tags($walkinAddress)
                     : null;
             }
 
@@ -163,7 +163,7 @@ class POS {
                 ':processed_by' => intval($data['processed_by']),
                 ':total_amount' => number_format($totalAmount, 2, '.', ''),
                 ':payment_method' => $data['payment_method'],
-                ':reference_number' => htmlspecialchars(strip_tags($data['reference_number'] ?? ''))
+                ':reference_number' => strip_tags($data['reference_number'] ?? '')
             ]);
 
             $posId = $this->conn->lastInsertId();
@@ -286,7 +286,7 @@ class POS {
                 SET status = 'Cancelled', void_reason = ?, voided_at = NOW(), voided_by = ?
                 WHERE pos_id = ?
             ");
-            $stmtVoid->execute([htmlspecialchars(strip_tags($reason)), $userId, $posId]);
+            $stmtVoid->execute([strip_tags($reason), $userId, $posId]);
 
             $this->conn->commit();
 

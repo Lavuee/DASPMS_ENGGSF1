@@ -86,7 +86,7 @@ class JobOrder {
                 ':created_by' => intval($data['created_by']),
                 ':assigned_mechanic_id' => $assignedMechanicId,
                 ':job_order_number' => $data['job_order_number'],
-                ':description' => htmlspecialchars(strip_tags($data['description'])),
+                ':description' => strip_tags($data['description']),
                 ':request_source' => $requestSource,
                 ':estimated_cost' => number_format($estimatedCost, 2, '.', ''),
                 ':final_cost' => number_format($estimatedCost, 2, '.', ''),
@@ -129,7 +129,7 @@ class JobOrder {
                         ':quantity' => $quantity,
                         ':unit_price' => number_format($price, 2, '.', ''),
                         ':subtotal' => number_format($subtotal, 2, '.', ''),
-                        ':notes' => htmlspecialchars(strip_tags($svc['notes'] ?? ''))
+                        ':notes' => strip_tags($svc['notes'] ?? '')
                     ]);
                 }
             }
@@ -172,7 +172,7 @@ class JobOrder {
                         ':unit_price_at_use' => number_format($price, 2, '.', ''),
                         ':subtotal' => number_format($subtotal, 2, '.', ''),
                         ':used_by' => $usedBy,
-                        ':notes' => htmlspecialchars(strip_tags($part['notes'] ?? ''))
+                        ':notes' => strip_tags($part['notes'] ?? '')
                     ]);
                 }
 
@@ -208,7 +208,7 @@ class JobOrder {
 
             $stmt = $this->conn->prepare($query);
 
-            $cleanDescription = htmlspecialchars(strip_tags(trim($description)));
+            $cleanDescription = strip_tags(trim($description));
             $estimatedCost = round(floatval($estimated_cost), 2);
             $requiresDownPayment = intval($requires_down_payment);
             $downPaymentAmount = round(floatval($down_payment_amount), 2);
@@ -244,7 +244,7 @@ class JobOrder {
             $partId = intval($part_id);
             $quantityUsed = intval($quantity_used);
             $usedBy = intval($used_by);
-            $cleanNotes = htmlspecialchars(strip_tags(trim($notes)));
+            $cleanNotes = strip_tags(trim($notes));
 
             if ($jobOrderId <= 0) {
                 throw new Exception("Invalid job order.");

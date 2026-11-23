@@ -398,7 +398,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['action'])) {
                     WHERE job_order_id = ?
                 ");
                 $stmt->execute([
-                    htmlspecialchars(strip_tags($cancellation_reason)),
+                    strip_tags($cancellation_reason),
                     $userId,
                     $job_order_id
                 ]);

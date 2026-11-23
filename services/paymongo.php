@@ -34,8 +34,9 @@ function toCentavos($amount) {
 /*
     Calls the PayMongo API and returns the decoded JSON response.
     Throws a generic exception on failure; details go to the error log only.
+    $timeoutSeconds caps the whole call (background status checks use a short one).
 */
-function paymongoRequest($method, $path, array $body = null) {
+function paymongoRequest($method, $path, ?array $body = null, $timeoutSeconds = 30) {
     if (!paymongoIsConfigured()) {
         throw new Exception("Online GCash payments are not configured.");
     }
@@ -48,8 +49,8 @@ function paymongoRequest($method, $path, array $body = null) {
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_USERPWD => env('PAYMONGO_SECRET_KEY') . ':',
         CURLOPT_HTTPHEADER => ['Accept: application/json', 'Content-Type: application/json'],
-        CURLOPT_CONNECTTIMEOUT => 10,
-        CURLOPT_TIMEOUT => 30,
+        CURLOPT_CONNECTTIMEOUT => min(10, max(1, intval($timeoutSeconds))),
+        CURLOPT_TIMEOUT => max(1, intval($timeoutSeconds)),
         CURLOPT_SSL_VERIFYPEER => true,
         CURLOPT_SSL_VERIFYHOST => 2
     ];
@@ -67,7 +68,8 @@ function paymongoRequest($method, $path, array $body = null) {
     $response = curl_exec($ch);
     $status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
     $curlError = curl_error($ch);
-    curl_close($ch);
+    // No curl_close(): it does nothing since PHP 8.0 and is deprecated in 8.5 (the notice would break redirects).
+    unset($ch);
 
     if ($response === false) {
         error_log("DASPMS PAYMONGO CONNECTION ERROR ($method $path): $curlError");
@@ -137,12 +139,12 @@ function paymongoCreateCheckoutSession($amount, $itemName, $description, $refere
 }
 
 // Returns the checkout session resource ('data' element) from PayMongo.
-function paymongoRetrieveCheckoutSession($sessionId) {
+function paymongoRetrieveCheckoutSession($sessionId, $timeoutSeconds = 30) {
     if (!preg_match('/^[A-Za-z0-9_]+$/', (string)$sessionId)) {
         throw new Exception("Invalid checkout session id.");
     }
 
-    $response = paymongoRequest('GET', '/checkout_sessions/' . $sessionId);
+    $response = paymongoRequest('GET', '/checkout_sessions/' . $sessionId, null, $timeoutSeconds);
     return $response['data'] ?? [];
 }
 

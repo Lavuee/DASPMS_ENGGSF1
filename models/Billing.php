@@ -404,7 +404,7 @@ class Billing {
                 ':invoice_id' => $invoice_id,
                 ':received_by' => $created_by,
                 ':amount' => $initialPaid,
-                ':reference_number' => htmlspecialchars(strip_tags($gcashReference))
+                ':reference_number' => strip_tags($gcashReference)
             ]);
         }
 
@@ -509,7 +509,7 @@ class Billing {
                 ':received_by' => $user_id,
                 ':amount' => $amount,
                 ':payment_method' => $method,
-                ':reference_number' => htmlspecialchars(strip_tags($ref))
+                ':reference_number' => strip_tags($ref)
             ]);
 
             if ($status === 'Paid' && !empty($inv['part_order_id'])) {
@@ -649,7 +649,7 @@ class Billing {
                 intval($user_id),
                 $amount,
                 $method,
-                $ref !== '' ? htmlspecialchars(strip_tags($ref)) : null
+                $ref !== '' ? strip_tags($ref) : null
             ]);
 
             $this->conn->commit();
