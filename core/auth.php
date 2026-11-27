@@ -1,16 +1,5 @@
 <?php
-/*
-    Session bootstrap, session security, CSRF protection and access-control helpers.
-    Include this at the top of every page/controller instead of calling session_start().
 
-    On every request it:
-      - sends security headers,
-      - starts a hardened session (strict mode, HttpOnly/SameSite cookie, Secure on HTTPS),
-      - expires sessions after idle/absolute timeouts, on browser fingerprint change,
-        or when the account was deactivated / changed its password / lost verification,
-      - rotates the session id periodically,
-      - rejects POST requests without a valid CSRF token or from another origin.
-*/
 
 require_once __DIR__ . '/../config/app.php';
 require_once __DIR__ . '/../config/Database.php';
@@ -50,6 +39,11 @@ function startSecureSession() {
         'samesite' => 'Lax',
         'secure' => env('SESSION_SECURE_COOKIE', false) === true || isHttpsRequest() || isProduction()
     ]);
+
+     if (env('SESSION_DRIVER', 'files') === 'database') {
+        require_once __DIR__ . '/DbSessionHandler.php';
+        session_set_save_handler(new DbSessionHandler(), true);
+    }
 
     session_start();
 }

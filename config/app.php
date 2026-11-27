@@ -11,7 +11,7 @@ define('APP_ENV', env('APP_ENV', 'local'));
 if (APP_ENV === 'production') {
     ini_set('display_errors', '0');
     ini_set('log_errors', '1');
-    ini_set('error_log', __DIR__ . '/../logs/php_errors.log');
+     ini_set('error_log', getenv('VERCEL') ? 'php://stderr' : __DIR__ . '/../logs/php_errors.log');
 }
 
 // PHP and MySQL must agree on the time zone (see Database::getConnection()).

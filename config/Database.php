@@ -7,9 +7,19 @@ class Database {
     public function getConnection() {
         $this->conn = null;
         try {
-            $dsn = "mysql:host=" . env('DB_HOST', 'localhost') . ";dbname=" . env('DB_NAME', 'daspms');
-            // Fail fast on a wrong/unreachable DB_HOST instead of hanging until the web server gives up.
-            $this->conn = new PDO($dsn, env('DB_USER', 'root'), (string)env('DB_PASS', ''), [PDO::ATTR_TIMEOUT => 5]);
+            $dsn = "mysql:host=" . env('DB_HOST', 'localhost')
+                . ";port=" . env('DB_PORT', '3306')
+                . ";dbname=" . env('DB_NAME', 'daspms')
+                . ";charset=utf8mb4";
+
+            $options = [PDO::ATTR_TIMEOUT => 5];
+
+            // Cloud databases (TiDB, Aiven) require an encrypted connection.
+            if (filter_var(env('DB_SSL', 'false'), FILTER_VALIDATE_BOOLEAN)) {
+                $options[PDO::MYSQL_ATTR_SSL_CA] = env('DB_SSL_CA', '/etc/pki/tls/certs/ca-bundle.crt');
+            }
+
+            $this->conn = new PDO($dsn, env('DB_USER', 'root'), (string)env('DB_PASS', ''), $options);
             $this->conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
             $this->conn->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
             // Make NOW() match PHP's date()/time() so expiry checks agree.
