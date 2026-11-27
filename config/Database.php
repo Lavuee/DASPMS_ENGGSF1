@@ -24,6 +24,9 @@ class Database {
             $this->conn->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
             // Make NOW() match PHP's date()/time() so expiry checks agree.
             $this->conn->exec("SET time_zone = '" . date('P') . "'");
+            // Use the same SQL mode as the local XAMPP MariaDB. Cloud MySQL servers (TiDB) default
+            // to ONLY_FULL_GROUP_BY + strict mode, which rejects queries that work locally.
+            $this->conn->exec("SET SESSION sql_mode = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION'");
         } catch(PDOException $exception) {
             // Log the details for developers; never show connection details to visitors.
             error_log("DASPMS DB CONNECTION ERROR: " . $exception->getMessage());

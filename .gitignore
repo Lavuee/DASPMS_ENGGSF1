@@ -11,3 +11,5 @@ Thumbs.db
 .DS_Store
 *.bak
 *.swp
+.vercel
+.env.local
